@@ -5,7 +5,7 @@ get=lambda p:urllib.request.urlopen(U+p).read().decode()
 moves=lambda:[x for x in json.loads(get('log')) if x[0].startswith('HighRes')]
 def find(t):
     for _ in range(5):
-        sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml');m=re.search(r'(?:text|content-desc)="[^"]*'+t+r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+        sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml');m=re.search(r'(?:text|content-desc)="'+t+r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
         if m:a=list(map(int,m.groups()));return (a[0]+a[2])//2,(a[1]+a[3])//2,a
         time.sleep(1.5)
     print('FAIL not on screen',t,re.findall(r'(?:text|content-desc)="([^"]+)"',x)[:30]);sys.exit(1)
