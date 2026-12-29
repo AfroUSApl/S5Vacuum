@@ -1,8 +1,10 @@
 package com.afrousapl.s5vacuum;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -61,6 +63,19 @@ public class MainActivity extends Activity {
                         .put("user", prefs.getString("user", ""))
                         .put("hasPass", !prefs.getString("pass", "").isEmpty()).toString();
             } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+            catch (Exception e) { return "?"; }
+        }
+
+        @JavascriptInterface public boolean openReleases() {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://github.com/AfroUSApl/S5Vacuum/releases/latest")));
+                return true;
+            } catch (Exception e) { return false; }
         }
 
         /** Empty password keeps the saved one; empty user clears both. */

@@ -32,7 +32,8 @@ final class Api {
 
     static boolean allowed(String method, String path) {
         return (method.equals("GET") || method.equals("PUT"))
-                && path.matches("/api/v2/robot(/[A-Za-z0-9_]+)*");
+                && path.matches("/api/v2/robot(/[A-Za-z0-9_]+)*")
+                || method.equals("GET") && path.equals("/api/v2/valetudo/version");
     }
 
     /** code 0 means the robot could not be reached. */
