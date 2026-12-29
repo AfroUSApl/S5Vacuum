@@ -52,7 +52,7 @@ Give the vacuum a fixed address in your router (a static DHCP lease), so the app
 
 ## Privacy
 
-The app talks to two places only: your vacuum, and GitHub to look for new versions. You can turn off the automatic check in **Settings → App update**. There are no statistics, no ads and no tracking. The vacuum's address and login stay on your phone.
+The app talks to two places only: your vacuum, and GitHub to look for new versions. You can turn off the automatic check in **Settings → App update**. It sends no usage data, and has no ads or tracking. The vacuum's address and login stay on your phone.
 
 ## Build it yourself
 
