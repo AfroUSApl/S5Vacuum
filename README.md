@@ -14,6 +14,10 @@ An Android remote for the Roborock S5 Max running [Valetudo](https://valetudo.cl
 |---|---|---|
 | ![Robot menu](docs/robot.png) | ![Joystick and speed](docs/manual-control.png) | ![Wear of brushes, filter and sensors](docs/maintenance.png) |
 
+**Home screen widgets**, in light and dark:
+
+![Four widgets: open the app, Stop/Dock/Find, rooms, and statistics](docs/widgets.png)
+
 *Screenshots show sample data and a made-up home.*
 
 ## Why I made it
@@ -29,7 +33,9 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 - **Manual control:** drive with a joystick or buttons, at three speeds
 - **Notifications:** when the vacuum is back on its dock, has stopped, or needs help. While it cleans, the notification has Pause and Dock buttons
 - **Maintenance and statistics:** wear of the brushes, filter and sensors, and the area and time cleaned
-- **Vacuum settings:** carpet mode, volume, do not disturb, and finding the vacuum by sound
+- **Vacuum settings:** name, carpet mode, volume, do not disturb, and finding the vacuum by sound
+- **Home screen widgets:** open the app and see the battery, Stop/Dock/Find, tap a room to clean it, and statistics
+- **Theme:** light, dark, or the same as the phone
 - **Updates:** the app finds its own new versions here on GitHub and installs them when you agree. It can also check whether there is a newer Valetudo
 
 ## What you need
