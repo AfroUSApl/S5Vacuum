@@ -1,0 +1,21 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:gravity="center_vertical" android:orientation="vertical" android:padding="8dp">
+    <LinearLayout android:id="@+id/head" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="34dp" android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
+        <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="S5 Vacuum" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/w_tx" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/line" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Docked, 100%" android:textSize="13sp" android:textColor="@color/w_dim" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="4dp" android:paddingBottom="4dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/s_area" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5,120 m²" android:textSize="18sp" android:textColor="@color/w_ac" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Total area" android:textSize="12sp" android:textColor="@color/w_dim" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/s_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="98 h" android:textSize="18sp" android:textColor="@color/w_ac" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Total time" android:textSize="12sp" android:textColor="@color/w_dim" android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/s_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="164" android:textSize="18sp" android:textColor="@color/w_ac" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Cleans" android:textSize="12sp" android:textColor="@color/w_dim" android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/last" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="Last clean: 28.5 m² in 32 min" android:textSize="13sp" android:textColor="@color/w_tx" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>

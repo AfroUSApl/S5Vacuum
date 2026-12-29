@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onResume() { super.onResume(); shown = true; web.onResume(); js("window.appVisible&&appVisible(true)"); Updater.check(this, true); }
-    @Override protected void onPause() { shown = false; if (driving) halt(true); js("window.appVisible&&appVisible(false)"); web.onPause(); super.onPause(); }
+    @Override protected void onPause() { shown = false; if (driving) halt(true); js("window.appVisible&&appVisible(false)"); web.onPause(); Widgets.refresh(this); super.onPause(); }
     @Override protected void onDestroy() { pool.shutdownNow(); web.destroy(); web = null; super.onDestroy(); }
 
     @Override public void onBackPressed() {
@@ -116,6 +116,15 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** The same text as CHANGELOG.md on GitHub. */
+        @JavascriptInterface public String changes() {
+            try (java.io.InputStream in = getAssets().open("CHANGELOG.md")) {
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+                return o.toString("UTF-8");
+            } catch (Exception e) { return ""; }
+        }
         @JavascriptInterface public String theme() { return App.prefs(MainActivity.this).getString("theme", "auto"); }
         @JavascriptInterface public boolean night() { return Ui.dark(MainActivity.this); }
         @JavascriptInterface public void setTheme(String t) {

@@ -1,14 +1,18 @@
 plugins { id 'com.android.application' }
 
+// The app shows the changelog, so it goes into the APK.
+copy { from rootProject.file('CHANGELOG.md') into layout.buildDirectory.dir('changelog') }
+
 android {
+    sourceSets { main { assets.srcDir layout.buildDirectory.dir('changelog') } }
     namespace 'com.afrousapl.s5vacuum'
     compileSdk 35
     defaultConfig {
         applicationId 'com.afrousapl.s5vacuum'
         minSdk 26
         targetSdk 34
-        versionCode 14
-        versionName "0.14"
+        versionCode 15
+        versionName "0.15"
     }
     signingConfigs {
         shared {

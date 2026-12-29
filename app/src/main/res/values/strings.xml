@@ -1,1 +1,11 @@
-<resources><string name="app_name">S5 Vacuum</string></resources>
+<resources>
+    <string name="app_name">S5 Vacuum</string>
+    <string name="w_status">Open the app</string>
+    <string name="w_status_info">Opens S5 Vacuum and shows the battery</string>
+    <string name="w_buttons">Stop, Dock, Find</string>
+    <string name="w_buttons_info">Three buttons for the vacuum</string>
+    <string name="w_rooms">Rooms</string>
+    <string name="w_rooms_info">Tap a room to clean it</string>
+    <string name="w_stats">Statistics</string>
+    <string name="w_stats_info">Totals and the last clean</string>
+</resources>

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.15 (code 15)
+
+- Four home screen widgets: open the app, Stop/Dock/Find, rooms, and statistics
+- Settings > App update shows what changed in each version
+
 ## 0.14 (code 14)
 
 - Light and dark theme, or the same as the phone: Settings > Theme

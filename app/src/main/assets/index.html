@@ -48,6 +48,7 @@ nav button[aria-current=page]{color:var(--ac);font-weight:650}
 #pad svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#pad button.on{background:var(--ac);color:var(--on)}
 input[type=range]{padding:0;height:44px;margin:0;border:0;background:none;accent-color:var(--ac)}
 .times{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.times label{margin:0}input[type=time]{color-scheme:inherit}
+#clog h3{font-size:15px;margin:14px 0 4px}#clog h3:first-child{margin-top:0}#clog ul{margin:0;padding-left:20px;color:var(--dim);font-size:15px}#clog li{margin:3px 0}
 .setHead{justify-content:flex-start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
 .card h2{font-size:18px;color:var(--tx);margin:0 0 12px}.card p{margin:0 0 14px;color:var(--dim)}.card p.err{color:var(--bad)}
@@ -158,11 +159,12 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
   <button class="wide tog" role="switch" data-note="help"><span>Needs help<small>The vacuum is stuck or reports a problem</small></span><i></i></button>
   <button id="noteTest" class="wide" style="margin:8px 0 14px">Send a test notification</button>
   <p style="margin:0">The app watches a clean that you start here, or that is running when you open the app. A small notification stays while it watches. Your phone must stay on home Wi-Fi.</p></section>
- <section class="card" id="sub-update" hidden>
+ <section id="sub-update" hidden><div class="card">
   <p>Installed: <span id="upState"></span></p>
   <button id="chk" class="main">Check for updates</button>
   <button id="auto" class="wide tog" role="switch"><span>Check automatically<small>When you open the app, at most every 6 hours</small></span><i></i></button>
-  <button id="upd" class="wide" style="border:0;background:none;color:var(--ac)">All versions on GitHub</button></section>
+  <button id="upd" class="wide" style="border:0;background:none;color:var(--ac)">All versions on GitHub</button></div>
+ <div class="card" id="logBox"><h2>What changed</h2><div id="clog"></div><button id="logMore" class="wide" style="margin-top:14px">Show older versions</button></div></section>
  <section class="card" id="sub-val" hidden>
   <p>Installed: <span id="valNow"></span></p>
   <p id="valMsg" role="status" style="color:var(--tx)" hidden></p>
@@ -366,6 +368,12 @@ let nameBusy=false;
 async function saveName(){const n=$('rname').value.trim();nameBusy=true;drawName();
   try{await api('PUT','/valetudo/config/customizations',{friendlyName:n});const c=await api('GET','/valetudo/config/customizations');S.name=c.friendlyName||'';$('rname').value=S.name;toast(S.name?'The robot is now called '+S.name:'Name removed')}catch(e){toast(e.message)}
   nameBusy=false;$('rname').blur();drawName()}
+/* The changelog, newest first: "## 0.15 (code 15)" and lines that start with "- ". */
+function drawLog(all){
+  const v=Native.changes().split(/^## /m).slice(1).map(t=>{const[h,...l]=t.split('\n');return{h:h.replace(/ *\(code \d+\) */,''),l:l.filter(x=>x.startsWith('- ')).map(x=>x.slice(2))}});
+  const el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
+  $('clog').replaceChildren(...(all?v:v.slice(0,3)).flatMap(x=>{const u=el('ul');u.append(...x.l.map(i=>el('li',i)));return[el('h3','Version '+x.h),u]}));
+  $('logBox').hidden=!v.length;$('logMore').hidden=all||v.length<=3}
 function draw(){
   drawName();
   if(sub==='drive')drawDrive();
@@ -453,6 +461,7 @@ function showSub(n){
   $(p+'List').hidden=!!n;$(p+'Back').hidden=!n;$(p+'Title').textContent=list[n]||(p==='robot'?'Robot':'Settings');
   for(const i in list)$('sub-'+i).hidden=i!==n;
   if(n==='care'||!n&&p==='robot')loadCare();if(n==='stats')loadStats();if(n==='options')loadOptions();if(n==='system')loadSystem();if(n==='drive'){drawDrive()}
+  if(n==='update')drawLog(false);
   if(n==='val'){$('valMsg').hidden=$('valLog').hidden=true}
   scrollTo(0,0);
 }
@@ -481,6 +490,7 @@ $('volTest').onclick=()=>act('SpeakerTestCapability',{action:'play_test_sound'})
 $('dnd').onclick=()=>saveDnd($('dnd').getAttribute('aria-checked')!=='true');$('dndA').onchange=$('dndB').onchange=()=>saveDnd(true);
 $('nameSave').onclick=saveName;document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{Native.setTheme(b.dataset.theme);applyTheme()});
 $('valChk').onclick=valCheck;$('valOpen').onclick=()=>{if(!Native.openRobot())toast('Could not open the vacuum page')};
+$('logMore').onclick=()=>drawLog(true);
 $('chk').onclick=()=>Native.checkUpdate();
 $('auto').onclick=()=>{Native.setAutoUpdate(!Native.autoUpdate());draw()};
 $('upd').onclick=()=>{if(!Native.openReleases())toast('No browser found on this phone')};
