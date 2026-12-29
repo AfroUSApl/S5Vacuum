@@ -24,6 +24,7 @@ def has(n,*w):
         if all(any(x in y for y in t) for x in w):return check(n,True)
         time.sleep(1.5)
     check(n,False,t)
+sh('settings put global hide_error_dialogs 1; am crash com.google.android.apps.nexuslauncher');time.sleep(3);sh('input keyevent 4')
 get('set?docked');sh(f'appwidget grantbind --package {P} --user 0; pm grant {P} android.permission.POST_NOTIFICATIONS; cmd uimode night no');sh(f'am start -n {P}/.WidgetHost');time.sleep(12)
 has('all widgets have data','100%','Stop','Living room','Kitchen','Room 22','Total area','1,284','Last clean');shot('w_light');print(text())
 tap('Find');time.sleep(2);check('Find',log()[-1][0]=='LocateCapability',log()[-1])
