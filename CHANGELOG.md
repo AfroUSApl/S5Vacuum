@@ -1,5 +1,10 @@
 # Changes
 
+## 0.13 (code 13)
+
+- Map: a button turns the map, so a wide home can fill a tall screen. The app remembers it
+- The app always stays upright, also when Auto Rotate is on
+
 ## 0.12 (code 12)
 
 - New Robot button in the bottom bar

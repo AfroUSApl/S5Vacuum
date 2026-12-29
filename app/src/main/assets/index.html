@@ -73,6 +73,7 @@ label{display:block;margin:0 0 16px;color:var(--dim)}
 input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;user-select:text}
 .map{position:relative;flex:1;min-height:0}
 #map{position:absolute;inset:0;width:100%;height:100%;border-radius:18px;background:#0b1114;border:1px solid var(--line);touch-action:none}
+.modeRow{display:flex;gap:8px}.modeRow .seg{flex:1}#turn{width:52px;border-radius:14px;padding:0;display:flex;align-items:center;justify-content:center}#turn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #fit{position:absolute;right:10px;top:10px;min-height:44px}
 #toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:528px;margin:auto;background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:12px}
 </style></head><body>
@@ -90,7 +91,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
 </main>
 <main id="mapPage" hidden>
  <div class="mapHead"><b id="st2"></b><span id="sub2"></span></div>
- <div class="seg" role="group" aria-label="Map mode"><button data-mode="rooms">Rooms</button><button data-mode="zones">Zones</button><button data-mode="goto">Go to</button></div>
+ <div class="modeRow"><div class="seg" role="group" aria-label="Map mode"><button data-mode="rooms">Rooms</button><button data-mode="zones">Zones</button><button data-mode="goto">Go to</button></div><button id="turn" aria-label="Turn the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M19.500 10a8 8 0 1 0 .5 4"/></svg></button></div>
  <p id="noMap" style="color:var(--dim);margin:0"></p>
  <div class="map" id="mapBox"><canvas id="map" role="img" aria-label="Map of your home. The same rooms are listed on the Home screen."></canvas><button id="fit" hidden>Fit</button></div>
  <div class="tools"><button id="zAdd"></button><span id="hint"></span><button id="mPass"></button><button id="mClear">Clear</button></div>
@@ -417,7 +418,7 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.datase
 $('mClear').onclick=()=>{if(mode==='rooms')S.sel=[];else if(mode==='zones')Z.list=[];else Z.pin=null;draw()};
 $('mPass').onclick=()=>{const p=mode==='zones'?Z:S;p.passes=p.passes%p.maxPasses+1;draw()};
 $('zAdd').onclick=()=>{ /* in the middle of what is on screen, a little lower for each further zone */
-  const v=view(),n=Z.list.length*40,x=((v.W/2-v.x)/v.k+M.box.x0)*M.px+n,y=((v.H/2-v.y)/v.k+M.box.y0)*M.px+n;Z.list.push(square(x,y));draw()};
+  const v=view(),n=Z.list.length*40,[x,y]=v.cm(v.W/2,v.H/2);Z.list.push(square(x+n,y+n));draw()};
 $('stop').onclick=()=>basic('stop');$('dock').onclick=()=>basic('home');
 $('dock2').onclick=()=>mode==='goto'&&Z.pin&&!moving()?cleanZones([square(Z.pin.x,Z.pin.y)],1,()=>{Z.pin=null}):basic('home');
 $('find').onclick=()=>act('LocateCapability',{action:'locate'},()=>toast('Listen for the vacuum'));
@@ -474,7 +475,7 @@ $('save').onclick=()=>{if(!$('addr').value.trim()){$('setErr').textContent='Type
 window.goBack=()=>{if(tab==='home')return false;if(sub&&hasBase()){showSub('');return true}show('home');return true};
 window.appVisible=v=>{visible=v;if(!v)driveLost();else if(sub==='options')loadOptions();else if(sub==='system')loadSystem();if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};
 /* ---- Map. Pixels are map cells; entity points are in cm, so they are divided by pixelSize. ---- */
-const M={img:null,ids:null,box:null,rooms:[],ents:[],px:5,z:1,ox:0,oy:0,last:0,busy:false,raw:''};
+const M={turn:Native.mapTurn()&3,img:null,ids:null,box:null,rooms:[],ents:[],px:5,z:1,ox:0,oy:0,last:0,busy:false,raw:''};
 const TINT=['#2f5d78','#6b5a8c','#7a6636','#3f6e4f','#80504f','#4b6670'];
 async function pullMap(force){
   if(M.busy||!force&&Date.now()-M.last<(tab==='mapPage'&&(moving()||S.status==='manual_control')?3500:20000))return;
@@ -518,10 +519,16 @@ function tint(){
   for(let i=0;i<M.wall.length;i+=3)for(let j=0;j<M.wall[i+2];j++)put(M.wall[i+1]*w+M.wall[i]+j,wl);
   g.putImageData(d,0,0);
 }
-function view(){const c=$('map'),W=c.clientWidth,H=c.clientHeight,k=Math.min(W/M.box.w,H/M.box.h)*M.z;
-  const mx=Math.max(0,(M.box.w*k-W)/2),my=Math.max(0,(M.box.h*k-H)/2);
+/* Where things are on the screen. M.turn is the number of quarter turns clockwise; at() takes cm, cell() takes map cells, inv() goes back to cells. */
+function view(){const c=$('map'),W=c.clientWidth,H=c.clientHeight,{w,h,x0,y0}=M.box,t=M.turn,rw=t%2?h:w,rh=t%2?w:h,k=Math.min(W/rw,H/rh)*M.z;
+  const mx=Math.max(0,(rw*k-W)/2),my=Math.max(0,(rh*k-H)/2);
   M.ox=Math.max(-mx,Math.min(mx,M.ox));M.oy=Math.max(-my,Math.min(my,M.oy));
-  return{W,H,k,x:(W-M.box.w*k)/2+M.ox,y:(H-M.box.h*k)/2+M.oy}}
+  const x=(W-rw*k)/2+M.ox,y=(H-rh*k)/2+M.oy;
+  const cell=(a,b)=>{const[u,v]=t===1?[h-b,a]:t===2?[w-a,h-b]:t===3?[b,w-a]:[a,b];return[u*k+x,v*k+y]};
+  const inv=(p,q)=>{const u=(p-x)/k,v=(q-y)/k;return t===1?[v,h-u]:t===2?[w-u,h-v]:t===3?[w-v,u]:[u,v]};
+  const at=(a,b)=>cell(a/M.px-x0,b/M.px-y0),cm=(p,q)=>{const[a,b]=inv(p,q);return[(a+x0)*M.px,(b+y0)*M.px]};
+  const rect=z=>{const[a,b]=at(z.x0,z.y0),[c,d]=at(z.x1,z.y1);return{x0:Math.min(a,c),y0:Math.min(b,d),x1:Math.max(a,c),y1:Math.max(b,d)}};
+  return{W,H,k,x,y,rw,rh,cell,inv,at,cm,rect}}
 function paint(){
   $('mapBox').style.visibility=M.img?'':'hidden';
   $('noMap').hidden=!!M.img&&S.online;$('noMap').textContent=S.online?'Waiting for the map…':hasBase()?'Not connected to the vacuum.'+(M.img?' This is the last map.':''):'Set the vacuum address in Settings first.';
@@ -530,9 +537,8 @@ function paint(){
   const c=$('map');
   const v=view(),r=devicePixelRatio||1,g=c.getContext('2d');
   c.width=Math.round(v.W*r);c.height=Math.round(v.H*r);g.setTransform(r,0,0,r,0,0);g.imageSmoothingEnabled=false;
-  g.drawImage(M.img,v.x,v.y,M.box.w*v.k,M.box.h*v.k);
-  const X=a=>(a/M.px-M.box.x0)*v.k+v.x,Y=a=>(a/M.px-M.box.y0)*v.k+v.y;
-  const trace=p=>{g.beginPath();for(let i=0;i+1<p.length;i+=2)g[i?'lineTo':'moveTo'](X(p[i]),Y(p[i+1]))};
+  g.save();g.translate(v.x,v.y);g.scale(v.k,v.k);g.translate(...[[0,0],[M.box.h,0],[M.box.w,M.box.h],[0,M.box.w]][M.turn]);g.rotate(M.turn*Math.PI/2);g.drawImage(M.img,0,0);g.restore();
+  const trace=p=>{g.beginPath();for(let i=0;i+1<p.length;i+=2)g[i?'lineTo':'moveTo'](...v.at(p[i],p[i+1]))};
   g.lineJoin=g.lineCap='round';
   for(const e of M.ents){const p=e.points||[];g.setLineDash([]);
     if(e.type==='path'||e.type==='predicted_path'){trace(p);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=Math.max(1,v.k*.35);if(e.type!=='path')g.setLineDash([4,5]);g.stroke()}
@@ -542,37 +548,36 @@ function paint(){
   }
   g.setLineDash([]);g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;
   const put=[];   /* labels already drawn, so the next one can move below instead of covering them */
-  for(const q of [...M.rooms].sort((a,b)=>a.y-b.y)){const n=mode==='rooms'?S.sel.indexOf(q.id):-1,x=q.x*v.k+v.x;let y=q.y*v.k+v.y;const t=(n>=0?(n+1)+'. ':'')+(q.name||q.id);
+  for(const [q,x,y0] of M.rooms.map(q=>[q,...v.cell(q.x,q.y)]).sort((a,b)=>a[2]-b[2])){const n=mode==='rooms'?S.sel.indexOf(q.id):-1;let y=y0;const t=(n>=0?(n+1)+'. ':'')+(q.name||q.id);
     g.font=(n>=0||q.active?'700':'500')+' 12px system-ui,Roboto,sans-serif';const tw=g.measureText(t).width/2+3;for(const p of put)if(Math.abs(p.x-x)<p.w+tw&&Math.abs(p.y-y)<15)y=p.y+15;put.push({x,y,w:tw});g.strokeStyle='rgba(8,14,17,.85)';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)}
-  const dot=(e,rad,col)=>{g.beginPath();g.arc(X(e.points[0]),Y(e.points[1]),rad,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke()};
+  const dot=(e,rad,col)=>{g.beginPath();g.arc(...v.at(e.points[0],e.points[1]),rad,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke()};
   const ch=M.ents.find(e=>e.type==='charger_location'),go=M.ents.find(e=>e.type==='go_to_target'),ro=M.ents.find(e=>e.type==='robot_position');
   if(ch)dot(ch,6,'#7fe08a');if(go)dot(go,6,'#ffd166');
   if(ro){const rad=Math.max(8,v.k*17.5/M.px);dot(ro,rad,'#fff');const a=ro.metaData&&ro.metaData.angle;
-    if(a!=null){const t=a*Math.PI/180;g.beginPath();g.moveTo(X(ro.points[0]),Y(ro.points[1]));g.lineTo(X(ro.points[0])+Math.sin(t)*rad,Y(ro.points[1])-Math.cos(t)*rad);g.strokeStyle='#10181c';g.lineWidth=3;g.stroke()}}
+    if(a!=null){const t=(a+M.turn*90)*Math.PI/180,[x,y]=v.at(ro.points[0],ro.points[1]);g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(t)*rad,y-Math.cos(t)*rad);g.strokeStyle='#10181c';g.lineWidth=3;g.stroke()}}
   g.lineWidth=2;
-  const box=z=>{const x=X(z.x0),y=Y(z.y0),w=X(z.x1)-x,h=Y(z.y1)-y;g.fillStyle='rgba(43,179,163,.3)';g.fillRect(x,y,w,h);g.setLineDash([7,5]);g.strokeStyle='#fff';g.strokeRect(x,y,w,h);g.setLineDash([])};
+  const box=z=>{const q=v.rect(z),x=q.x0,y=q.y0,w=q.x1-x,h=q.y1-y;g.fillStyle='rgba(43,179,163,.3)';g.fillRect(x,y,w,h);g.setLineDash([7,5]);g.strokeStyle='#fff';g.strokeRect(x,y,w,h);g.setLineDash([])};
   const knob=([x,y],col,sign)=>{g.beginPath();g.arc(x,y,12,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke();g.beginPath();
     for(const[a,b,c,d]of sign){g.moveTo(x+a,y+b);g.lineTo(x+c,y+d)}g.stroke()};
-  if(mode==='zones')for(const z of Z.list){box(z);const t=((z.x1-z.x0)/100).toFixed(1)+' × '+((z.y1-z.y0)/100).toFixed(1)+' m',k=knobs(z,v);
-    g.font='700 12px system-ui,Roboto,sans-serif';g.lineWidth=3;g.strokeStyle='rgba(8,14,17,.85)';const tx=(X(z.x0)+X(z.x1))/2,ty=Y(z.y0)-12;g.strokeText(t,tx+10,ty);g.fillStyle='#fff';g.fillText(t,tx+10,ty);
+  if(mode==='zones')for(const z of Z.list){box(z);const q=v.rect(z),m=d=>(d/v.k*M.px/100).toFixed(1),t=m(q.x1-q.x0)+' × '+m(q.y1-q.y0)+' m',k=knobs(z,v);
+    g.font='700 12px system-ui,Roboto,sans-serif';g.lineWidth=3;g.strokeStyle='rgba(8,14,17,.85)';const tx=(q.x0+q.x1)/2,ty=q.y0-12;g.strokeText(t,tx+10,ty);g.fillStyle='#fff';g.fillText(t,tx+10,ty);
     knob(k.del,'#ff8a7a',[[-4,-4,4,4],[4,-4,-4,4]]);knob(k.size,'#fff',[[-4,-4,4,4],[4,4,4,-1],[4,4,-1,4]])}
-  if(mode==='goto'&&Z.pin){box(square(Z.pin.x,Z.pin.y));const x=X(Z.pin.x),y=Y(Z.pin.y);g.beginPath();g.arc(x,y-20,9,Math.PI*.85,Math.PI*2.15);g.lineTo(x,y);g.closePath();g.fillStyle='#ffd166';g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke();g.beginPath();g.arc(x,y-20,3,0,7);g.fillStyle='#10181c';g.fill()}
+  if(mode==='goto'&&Z.pin){box(square(Z.pin.x,Z.pin.y));const[x,y]=v.at(Z.pin.x,Z.pin.y);g.beginPath();g.arc(x,y-20,9,Math.PI*.85,Math.PI*2.15);g.lineTo(x,y);g.closePath();g.fillStyle='#ffd166';g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke();g.beginPath();g.arc(x,y-20,3,0,7);g.fillStyle='#10181c';g.fill()}
   $('fit').hidden=M.z===1;
 }
 /* Screen positions of a zone's delete and resize handles, just outside its corners. */
-function knobs(z,v){const X=a=>(a/M.px-M.box.x0)*v.k+v.x,Y=a=>(a/M.px-M.box.y0)*v.k+v.y;return{del:[X(z.x0)-7,Y(z.y0)-7],size:[X(z.x1)+7,Y(z.y1)+7]}}
+function knobs(z,v){const q=v.rect(z);return{del:[q.x0-7,q.y0-7],size:[q.x1+7,q.y1+7]}}
 function hitZone(px,py){if(mode!=='zones')return null;const v=view();let best=null,bd=24;
   Z.list.forEach((z,i)=>{const k=knobs(z,v);for(const part of['del','size']){const d=Math.hypot(px-k[part][0],py-k[part][1]);if(d<bd){bd=d;best={i,part}}}});
-  const cx=((px-v.x)/v.k+M.box.x0)*M.px,cy=((py-v.y)/v.k+M.box.y0)*M.px;
+  const[cx,cy]=v.cm(px,py);
   for(let i=Z.list.length-1;i>=0;i--){const z=Z.list[i];if(cx>=z.x0&&cx<=z.x1&&cy>=z.y0&&cy<=z.y1){if(!best||bd>14)best={i,part:'move'};break}}
   if(best)best.from={...Z.list[best.i]};return best}
-function dragZone(h,dx,dy){const u=M.px/view().k,z=Z.list[h.i],f=h.from,MIN=50;if(!z)return;dx*=u;dy*=u;
-  if(h.part==='size'){z.x1=Math.max(f.x0+MIN,f.x1+dx);z.y1=Math.max(f.y0+MIN,f.y1+dy)}
-  else{const lo=(a,o)=>(a+o)*M.px,cx=(f.x0+f.x1)/2,cy=(f.y0+f.y1)/2; /* keep the centre on the map */
-    dx=Math.max(lo(M.box.x0,0)-cx,Math.min(lo(M.box.x0,M.box.w)-cx,dx));dy=Math.max(lo(M.box.y0,0)-cy,Math.min(lo(M.box.y0,M.box.h)-cy,dy));
-    z.x0=f.x0+dx;z.x1=f.x1+dx;z.y0=f.y0+dy;z.y1=f.y1+dy}
-  paint()}
-function tapMap(px,py){const v=view(),fx=(px-v.x)/v.k,fy=(py-v.y)/v.k,x=Math.floor(fx),y=Math.floor(fy),{w,h}=M.box;
+function dragZone(h,dx,dy){const v=view(),z=Z.list[h.i],q=v.rect(h.from),min=50/M.px*v.k;if(!z)return; /* worked out on the screen, then turned back to the map */
+  if(h.part==='size'){q.x1=Math.max(q.x0+min,q.x1+dx);q.y1=Math.max(q.y0+min,q.y1+dy)}
+  else{const cx=(q.x0+q.x1)/2,cy=(q.y0+q.y1)/2;dx=Math.max(v.x-cx,Math.min(v.x+v.rw*v.k-cx,dx));dy=Math.max(v.y-cy,Math.min(v.y+v.rh*v.k-cy,dy)); /* keep the centre on the map */
+    q.x0+=dx;q.x1+=dx;q.y0+=dy;q.y1+=dy}
+  const[a,b]=v.cm(q.x0,q.y0),[c,d]=v.cm(q.x1,q.y1);z.x0=Math.min(a,c);z.x1=Math.max(a,c);z.y0=Math.min(b,d);z.y1=Math.max(b,d);paint()}
+function tapMap(px,py){const v=view(),[fx,fy]=v.inv(px,py),x=Math.floor(fx),y=Math.floor(fy),{w,h}=M.box;
   /* The cell under the finger, or the closest one within 3 cells: walls and furniture leave small holes. */
   let id=0,bd=99;for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){const X=x+a,Y=y+b;if(X<0||Y<0||X>=w||Y>=h)continue;const q=M.ids[Y*w+X],d=a*a+b*b;if(q&&d<bd&&(mode!=='rooms'||q!==65535)){bd=d;id=q}}
   if(mode==='goto'){if(!id)return toast('Tap inside a room');Z.pin={x:(fx+M.box.x0)*M.px,y:(fy+M.box.y0)*M.px};return draw()}
@@ -593,6 +598,7 @@ function tapMap(px,py){const v=view(),fx=(px-v.x)/v.k,fy=(py-v.y)/v.k,x=Math.flo
  c.addEventListener('touchend',e=>{if(g&&!g.two&&!g.moved&&!e.targetTouches.length&&M.img){e.preventDefault();if(g.zone){if(g.zone.part==='del'){Z.list.splice(g.zone.i,1);draw()}}else tapMap(g.x,g.y);g=null}else start(e)});
  c.addEventListener('touchcancel',()=>g=null);
  c.addEventListener('click',e=>{if(M.img)tapMap(...pt(e))});
+ $('turn').onclick=()=>{M.turn=(M.turn+1)%4;M.z=1;M.ox=M.oy=0;Native.setMapTurn(M.turn);paint()};
  $('fit').onclick=()=>{M.z=1;M.ox=M.oy=0;paint()};
  addEventListener('resize',()=>paint());}
 hasBase()?(show('home'),poll()):(show('set'),showSub('ip'));

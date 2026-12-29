@@ -100,6 +100,10 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Quarter turns of the map, clockwise. */
+        @JavascriptInterface public int mapTurn() { return App.prefs(MainActivity.this).getInt("map_turn", 0); }
+        @JavascriptInterface public void setMapTurn(int n) { App.prefs(MainActivity.this).edit().putInt("map_turn", n & 3).apply(); }
+
         /** The password itself is never handed back to the page. */
         @JavascriptInterface public String settings() {
             try {
