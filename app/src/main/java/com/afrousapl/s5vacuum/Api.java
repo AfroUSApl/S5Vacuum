@@ -33,12 +33,16 @@ final class Api {
     static boolean allowed(String method, String path) {
         return (method.equals("GET") || method.equals("PUT"))
                 && path.matches("/api/v2/robot(/[A-Za-z0-9_]+)*")
-                || method.equals("GET") && path.equals("/api/v2/valetudo/version");
+                || method.equals("GET") && path.equals("/api/v2/valetudo/version")
+                || method.equals("GET") && path.equals("/api/v2/updater/state")
+                || method.equals("PUT") && path.equals("/api/v2/updater");
     }
 
     /** code 0 means the robot could not be reached. */
     static Result call(String base, String user, String pass, String method, String path, String body) {
         if (base == null || !allowed(method, path)) return new Result(-1, "Request not allowed");
+        // This app may only ask Valetudo to look for an update, never to download or install one.
+        if (path.equals("/api/v2/updater") && !"{\"action\":\"check\"}".equals(body)) return new Result(-1, "Request not allowed");
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(base + path).openConnection();

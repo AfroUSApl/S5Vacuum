@@ -1,5 +1,10 @@
 # Changes
 
+## 0.8 (code 8)
+
+- Settings > Valetudo update: check if there is a newer Valetudo for the vacuum and read what changed
+- Room names on the map no longer cover each other
+
 ## 0.7 (code 7)
 
 - Updates now come from the public S5Vacuum page on GitHub

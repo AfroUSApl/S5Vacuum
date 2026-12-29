@@ -31,6 +31,7 @@ nav button[aria-current=page]{color:var(--ac);font-weight:650}
 .tog{display:flex;align-items:center;text-align:left;margin:16px 0 8px;border:0;background:none;padding:8px 0}.tog span{flex:1}.tog small{display:block;color:var(--dim);font-size:14px}
 .tog i{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none}.tog i:after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--tx)}
 .tog[aria-checked=true] i{background:var(--ac)}.tog[aria-checked=true] i:after{left:24px}
+#valLog{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;background:var(--card);border-radius:12px;padding:12px;margin:0 0 14px;font-size:14px}
 .setHead{justify-content:flex-start}
 .card{background:#151f24;border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
 .card h2{font-size:18px;color:var(--tx);margin:0 0 12px}.card p{margin:0 0 14px;color:var(--dim)}.card p.err{color:var(--bad)}
@@ -84,7 +85,8 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  <header class="setHead"><button id="setBack" aria-label="Back to Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="setTitle">Settings</h1></header>
  <div class="list" id="setList">
   <button data-sub="ip"><span><b>Robot IP</b><small id="rowIp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button data-sub="update"><span><b>Update</b><small id="rowUp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="update"><span><b>App update</b><small id="rowUp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="val"><span><b>Valetudo update</b><small id="rowVal"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="about"><span><b>About</b><small>App, vacuum and Valetudo details</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
  </div>
  <section class="card" id="sub-ip" hidden>
@@ -99,6 +101,13 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
   <button id="chk" class="main">Check for updates</button>
   <button id="auto" class="wide tog" role="switch"><span>Check automatically<small>When you open the app, at most every 6 hours</small></span><i></i></button>
   <button id="upd" class="wide" style="border:0;background:none;color:var(--ac)">All versions on GitHub</button></section>
+ <section class="card" id="sub-val" hidden>
+  <p>Installed: <span id="valNow"></span></p>
+  <p id="valMsg" role="status" style="color:var(--tx)" hidden></p>
+  <div id="valLog" hidden></div>
+  <button id="valChk" class="main">Check for Valetudo update</button>
+  <button id="valOpen" class="wide" style="margin-top:12px">Open Valetudo in the browser</button>
+  <p style="margin:14px 0 0">This only checks. To install, open Valetudo in the browser and use Updater in its menu, with the vacuum on its dock.</p></section>
  <section class="card" id="sub-about" hidden>
   <dl><dt>App</dt><dd>S5 Vacuum <span class="ver"></span></dd><dt>Vacuum</dt><dd id="abModel">Not connected</dd><dt>Valetudo</dt><dd id="abVal">Not connected</dd></dl>
   <p style="margin:14px 0 0">Talks to the vacuum directly on your home network. No cloud and no account. Not affiliated with Valetudo or Roborock.</p></section>
@@ -163,10 +172,37 @@ function drawTools(){
   $('go2').textContent=mainText(mode);$('go2').disabled=off||!n&&mode!=='rooms'&&!moving()&&!canResume();
   $('dock2').textContent=spot?'Clean spot':'Dock';$('dock2').disabled=off||spot&&!ok.zones;
 }
+let valBusy=false;
+/* What Valetudo's updater is telling us. Class names are checked first, then the fields, in case a name changes. */
+function valKind(u){const c=u&&u.__class||'';
+  if(/Disabled/.test(c))return'off';if(/Error/.test(c)||u.type&&u.message)return'error';if(/Downloading/.test(c))return'downloading';
+  if(/ApplyPending/.test(c))return'ready';if(/ApprovalPending/.test(c)||u.version&&u.changelog!=null)return'new';
+  if(/NoUpdate/.test(c))return'latest';return'idle'}
+async function valCheck(){
+  const msg=(t,log)=>{$('valMsg').textContent=t;$('valMsg').hidden=false;$('valLog').textContent=log||'';$('valLog').hidden=!log};
+  const get=()=>api('GET','/updater/state');
+  valBusy=true;draw();msg('Checking…');
+  try{
+    let u=await get(),k=valKind(u);
+    if(['idle','latest','error'].includes(k)){
+      const old=u.timestamp;await api('PUT','/updater',{action:'check'});
+      for(let i=0;i<20;i++){u=await get();k=valKind(u);if(u.timestamp!==old&&k!=='idle')break;await new Promise(r=>setTimeout(r,1500));k='slow'}
+    }
+    const day=u.releaseTimestamp?' from '+new Date(u.releaseTimestamp).toLocaleDateString():'';
+    if(k==='latest')msg('You have the newest version of Valetudo.');
+    else if(k==='new')msg('Valetudo '+u.version+day+' is available.',String(u.changelog||'').replace(/\r/g,'').replace(/<[^>]*>/g,'').replace(/!?\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^#+ */gm,'').replace(/[*`]{1,3}/g,'').replace(/\n{3,}/g,'\n\n').trim().slice(0,4000));
+    else if(k==='ready')msg('Valetudo '+u.version+' is downloaded and waiting to be installed.');
+    else if(k==='downloading')msg('Valetudo is downloading version '+u.version+' now.');
+    else if(k==='off')msg('The updater is turned off in Valetudo.');
+    else if(k==='error')msg('Valetudo could not check: '+(u.message||u.type||'unknown error'));
+    else msg('Valetudo has not answered yet. Check that the vacuum has internet access, then try again.');
+  }catch(e){msg(e.message)}
+  valBusy=false;draw();
+}
 function draw(){
   drawTools();
   $('rowUp').textContent=$('upState').textContent=Native.updateState();$('auto').setAttribute('aria-checked',Native.autoUpdate());
-  $('st2').textContent=$('st').textContent;$('sub2').textContent=$('sub').textContent;$('abModel').textContent=S.online&&S.model||'Not connected';$('abVal').textContent=S.online&&S.val||'Not connected';
+  $('st2').textContent=$('st').textContent;$('sub2').textContent=$('sub').textContent;$('abModel').textContent=S.online&&S.model||'Not connected';$('abVal').textContent=$('valNow').textContent=S.online&&S.val||'Not connected';$('rowVal').textContent=S.online&&S.val?'Installed: '+S.val:'Not connected';$('valChk').disabled=!S.online||valBusy;
   const on=S.online,n=S.sel.length;
   paint();
   $('go').disabled=!on||busy;$('go').textContent=mainText('rooms');
@@ -236,12 +272,13 @@ $('clear').onclick=()=>{S.sel=[];draw()};
 const hasBase=()=>!!JSON.parse(Native.settings()).base;
 let tab='home';
 let sub='';
-const SUBS={ip:'Robot IP',update:'Update',about:'About'};
+const SUBS={ip:'Robot IP',update:'App update',val:'Valetudo update',about:'About'};
 function showSub(n){
   if(n==='ip'){const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
     $('pass').placeholder=s.hasPass?'Saved. Leave empty to keep it':'';$('setErr').hidden=true}
   sub=n;$('setList').hidden=!!n;$('setBack').hidden=!n;$('setTitle').textContent=SUBS[n]||'Settings';
   for(const i in SUBS)$('sub-'+i).hidden=i!==n;
+  if(n==='val'){$('valMsg').hidden=$('valLog').hidden=true}
   $('rowIp').textContent=(JSON.parse(Native.settings()).base||'Not set').replace('http://','');scrollTo(0,0);
 }
 document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>showSub(b.dataset.sub));
@@ -254,6 +291,7 @@ function show(t){
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 document.querySelectorAll('.ver').forEach(e=>e.textContent=Native.version());
+$('valChk').onclick=valCheck;$('valOpen').onclick=()=>{if(!Native.openRobot())toast('Could not open the vacuum page')};
 $('chk').onclick=()=>Native.checkUpdate();
 $('auto').onclick=()=>{Native.setAutoUpdate(!Native.autoUpdate());draw()};
 $('upd').onclick=()=>{if(!Native.openReleases())toast('No browser found on this phone')};
@@ -333,8 +371,9 @@ function paint(){
       trace(p);g.closePath();g.fillStyle=b;g.fill();g.strokeStyle=a;g.lineWidth=2;g.stroke()}
   }
   g.setLineDash([]);g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;
-  for(const q of M.rooms){const n=mode==='rooms'?S.sel.indexOf(q.id):-1,x=q.x*v.k+v.x,y=q.y*v.k+v.y,t=(n>=0?(n+1)+'. ':'')+(q.name||q.id);
-    g.font=(n>=0||q.active?'700':'500')+' 12px system-ui,Roboto,sans-serif';g.strokeStyle='rgba(8,14,17,.85)';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)}
+  const put=[];   /* labels already drawn, so the next one can move below instead of covering them */
+  for(const q of [...M.rooms].sort((a,b)=>a.y-b.y)){const n=mode==='rooms'?S.sel.indexOf(q.id):-1,x=q.x*v.k+v.x;let y=q.y*v.k+v.y;const t=(n>=0?(n+1)+'. ':'')+(q.name||q.id);
+    g.font=(n>=0||q.active?'700':'500')+' 12px system-ui,Roboto,sans-serif';const tw=g.measureText(t).width/2+3;for(const p of put)if(Math.abs(p.x-x)<p.w+tw&&Math.abs(p.y-y)<15)y=p.y+15;put.push({x,y,w:tw});g.strokeStyle='rgba(8,14,17,.85)';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)}
   const dot=(e,rad,col)=>{g.beginPath();g.arc(X(e.points[0]),Y(e.points[1]),rad,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke()};
   const ch=M.ents.find(e=>e.type==='charger_location'),go=M.ents.find(e=>e.type==='go_to_target'),ro=M.ents.find(e=>e.type==='robot_position');
   if(ch)dot(ch,6,'#7fe08a');if(go)dot(go,6,'#ffd166');

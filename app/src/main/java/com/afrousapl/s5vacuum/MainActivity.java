@@ -76,6 +76,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean autoUpdate() { return App.prefs(MainActivity.this).getBoolean("autoupdate", true); }
         @JavascriptInterface public void setAutoUpdate(boolean on) { App.prefs(MainActivity.this).edit().putBoolean("autoupdate", on).apply(); }
 
+        /** Opens the vacuum's own web page in the browser. */
+        @JavascriptInterface public boolean openRobot() {
+            String base = prefs.getString("base", null);
+            if (base == null) return false;
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(base + "/"))); return true; }
+            catch (Exception e) { return false; }
+        }
+
         @JavascriptInterface public boolean openReleases() {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW,
