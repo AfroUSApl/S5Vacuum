@@ -26,8 +26,8 @@ nav button[aria-current=page]{color:var(--ac);font-weight:650}
 .list button{width:100%;min-height:72px;border:0;border-radius:0;background:none;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 16px}
 .list button+button{border-top:1px solid var(--line)}
 .list button>span{flex:1;min-width:0}.list b{display:block;font-weight:600;font-size:17px}.list small{display:block;color:var(--dim);font-size:14px;overflow-wrap:anywhere}
-.list svg,#setBack svg{width:22px;height:22px;fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#setBack{border:0;background:none;width:48px;padding:0;margin-left:-12px;display:flex;align-items:center;justify-content:center}#setBack svg{stroke:var(--tx)}
+.list svg,.back svg{width:22px;height:22px;fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.back{border:0;background:none;width:48px;padding:0;margin-left:-12px;display:flex;align-items:center;justify-content:center}.back svg{stroke:var(--tx)}
 .tog{display:flex;align-items:center;text-align:left;margin:16px 0 8px;border:0;background:none;padding:8px 0}.tog span{flex:1}.tog small{display:block;color:var(--dim);font-size:14px}
 .tog i{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none}.tog i:after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--tx)}
 .tog[aria-checked=true] i{background:var(--ac)}.tog[aria-checked=true] i:after{left:24px}
@@ -37,6 +37,16 @@ nav button[aria-current=page]{color:var(--ac);font-weight:650}
 .part.low .bar i{background:#ffd166}.part.low>b{color:#ffd166}.part.due .bar i{background:var(--bad)}.part.due>b{color:var(--bad)}
 .part .ask{grid-column:1/3;display:flex;gap:8px;align-items:center;margin-top:4px}.part .ask span{flex:1;font-size:14px}.part .ask .main{width:auto}
 #sub-stats dl{font-size:17px}#sub-stats dd{font-weight:650}
+.opt{display:flex;gap:12px;align-items:center}.opt div{flex:1}.opt b{font-weight:400;display:block}.opt small{color:var(--dim);font-size:14px}.opt+.tog{background:#151f24;border:1px solid var(--line)}
+#drOn{background:#151f24;border:1px solid var(--line)}.tog:disabled{opacity:.6}
+#drArea{display:flex;align-items:center;justify-content:center;height:272px;user-select:none}#sub-drive h2{margin:0 0 8px}
+#stick{width:232px;height:232px;border-radius:50%;background:#151f24;border:2px solid var(--line);position:relative;touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px;border-radius:50%;background:var(--line);pointer-events:none}
+.driving #stick{border-color:var(--ac)}.driving #stick i{background:var(--ac)}
+#pad{display:grid;grid-template-areas:". u ." "l . r" ". d .";gap:8px}#pad button{width:78px;height:78px;border-radius:20px;touch-action:none;display:flex;align-items:center;justify-content:center;padding:0}
+#pad svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#pad button.on{background:var(--ac);color:var(--on)}
+input[type=range]{padding:0;height:44px;margin:0;border:0;background:none;accent-color:var(--ac)}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.times label{margin:0}input[type=time]{color-scheme:dark}
 .setHead{justify-content:flex-start}
 .card{background:#151f24;border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
 .card h2{font-size:18px;color:var(--tx);margin:0 0 12px}.card p{margin:0 0 14px;color:var(--dim)}.card p.err{color:var(--bad)}
@@ -86,13 +96,41 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  <div class="tools"><button id="zAdd"></button><span id="hint"></span><button id="mPass"></button><button id="mClear">Clear</button></div>
  <div class="mapBar"><button id="go2" class="main" disabled></button><button id="dock2" disabled>Dock</button></div>
 </main>
+<main id="robot" hidden>
+ <header class="setHead"><button id="robotBack" class="back" aria-label="Back to Robot" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="robotTitle">Robot</h1></header>
+ <div class="list" id="robotList">
+  <button data-sub="drive"><span><b>Manual control</b><small>Drive with a joystick or buttons</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="options"><span><b>Options</b><small>Locate robot, carpet mode</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="system"><span><b>System options</b><small>Volume, do not disturb</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="care"><span><b>Maintenance</b><small id="rowCare">Brushes, filter and sensors</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="stats"><span><b>Statistics</b><small>Last clean and totals</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+ </div>
+ <section id="sub-drive" hidden>
+  <button id="drOn" class="wide tog card" role="switch" aria-checked="false" style="margin:0 0 12px;padding:14px 16px"><span>Enable manual control<small id="drMsg" role="status"></small></span><i></i></button>
+  <div class="seg" role="group" aria-label="Control type"><button data-ctl="stick">Joystick</button><button data-ctl="pad">Buttons</button></div>
+  <div id="drArea"><div id="stick" role="application" aria-label="Joystick. Drag to drive, let go to stop."><i></i></div>
+   <div id="pad" hidden><button data-go="1,0" style="grid-area:u" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button><button data-go="0,-1" style="grid-area:l" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M5 4v6h6M5.500 10a8 8 0 1 1-1 6"/></svg></button><button data-go="0,1" style="grid-area:r" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M19 4v6h-6M18.500 10a8 8 0 1 0 1 6"/></svg></button><button data-go="-1,0" style="grid-area:d" aria-label="Backward"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></svg></button></div></div>
+  <h2>Speed</h2><div class="seg" role="group" aria-label="Speed"><button data-spd="0.35">Slow</button><button data-spd="0.65">Medium</button><button data-spd="1">Fast</button></div>
+  <button id="drDock" class="wide" style="margin-top:12px">Send to dock</button></section>
+ <section id="sub-options" hidden>
+  <div class="card opt"><div><b>Locate robot</b><small>The vacuum plays a sound so you can find it</small></div><button id="opFind">Play</button></div>
+  <button id="opCarpet" class="wide tog card" role="switch" style="margin:0;padding:14px 16px"><span>Carpet mode<small>More suction when the vacuum is on a carpet</small></span><i></i></button>
+  <p class="err" id="opErr" hidden style="margin-top:14px"></p></section>
+ <section id="sub-system" hidden>
+  <div class="card" id="volBox"><h2>Volume <span id="volNow" style="float:right"></span></h2><input id="vol" type="range" min="0" max="100" step="5" aria-label="Volume"><button id="volTest" class="wide" style="margin-top:14px">Play test sound</button></div>
+  <div class="card" id="dndBox"><button id="dnd" class="wide tog" role="switch" style="margin:0"><span>Do not disturb<small>The vacuum stays quiet between these times</small></span><i></i></button>
+   <div id="dndTimes" class="times" hidden><label>From<input id="dndA" type="time"></label><label>To<input id="dndB" type="time"></label></div></div>
+  <p class="err" id="sysErr" hidden></p></section>
+ <section id="sub-care" hidden><p id="careMsg" role="status" style="color:var(--dim)"></p><div id="careList"></div></section>
+ <section id="sub-stats" hidden><p id="statMsg" role="status" style="color:var(--dim)"></p>
+  <div class="card" id="statNow" hidden><h2 id="statTitle"></h2><dl></dl></div>
+  <div class="card" id="statAll" hidden><h2>In total</h2><dl></dl></div></section>
+</main>
 <main id="set" hidden>
- <header class="setHead"><button id="setBack" aria-label="Back to Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="setTitle">Settings</h1></header>
+ <header class="setHead"><button id="setBack" class="back" aria-label="Back to Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="setTitle">Settings</h1></header>
  <div class="list" id="setList">
   <button data-sub="ip"><span><b>Robot IP</b><small id="rowIp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="notes"><span><b>Notifications</b><small id="rowNotes"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button data-sub="care"><span><b>Maintenance</b><small id="rowCare">Brushes, filter and sensors</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button data-sub="stats"><span><b>Statistics</b><small>Last clean and totals</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="update"><span><b>App update</b><small id="rowUp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="val"><span><b>Valetudo update</b><small id="rowVal"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="about"><span><b>About</b><small>App, vacuum and Valetudo details</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -110,10 +148,6 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
   <button class="wide tog" role="switch" data-note="help"><span>Needs help<small>The vacuum is stuck or reports a problem</small></span><i></i></button>
   <button id="noteTest" class="wide" style="margin:8px 0 14px">Send a test notification</button>
   <p style="margin:0">The app watches a clean that you start here, or that is running when you open the app. A small notification stays while it watches. Your phone must stay on home Wi-Fi.</p></section>
- <section id="sub-care" hidden><p id="careMsg" role="status" style="color:var(--dim)"></p><div id="careList"></div></section>
- <section id="sub-stats" hidden><p id="statMsg" role="status" style="color:var(--dim)"></p>
-  <div class="card" id="statNow" hidden><h2 id="statTitle"></h2><dl></dl></div>
-  <div class="card" id="statAll" hidden><h2>In total</h2><dl></dl></div></section>
  <section class="card" id="sub-update" hidden>
   <p>Installed: <span id="upState"></span></p>
   <button id="chk" class="main">Check for updates</button>
@@ -133,6 +167,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
 <nav aria-label="Main">
  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
  <button data-tab="mapPage"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Map</button>
+ <button data-tab="robot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.500"/><path d="M3 12h5.500M15.500 12H21"/></svg>Robot</button>
  <button data-tab="set"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Settings</button>
 </nav>
 <div id="toast" role="status" hidden></div>
@@ -268,7 +303,54 @@ async function valCheck(){
 function drawNotes(){const n=JSON.parse(Native.notes());$('noteOff').hidden=n.allowed;$('noteTest').disabled=!n.allowed;
   document.querySelectorAll('[data-note]').forEach(b=>b.setAttribute('aria-checked',n[b.dataset.note]));
   $('rowNotes').textContent=!n.done&&!n.help?'Off':!n.allowed?'Blocked by Android':n.done&&n.help?'Finished and needs help':n.done?'Finished only':'Needs help only'}
+/* ---- Manual control. Valetudo wants a new movement 4 times a second, and a zero to stop. ---- */
+const HR='HighResolutionManualControlCapability',D={on:false,busy:false,v:0,a:0,spd:.35,ctl:'stick',timer:0,sending:false,again:false,ptr:null};
+const vec=(v,a)=>api('PUT',CAP+HR,{action:'move',vector:{velocity:v,angle:a}});
+function drawDrive(){
+  const has=!S.caps.length||S.caps.includes(HR),blocked=!D.on&&(moving()||S.status==='paused');
+  $('drOn').setAttribute('aria-checked',D.on);$('drOn').disabled=!S.online||!has||D.busy||blocked;$('sub-drive').classList.toggle('driving',D.on);
+  $('drMsg').textContent=!S.online?'Not connected to the vacuum.':!has?'This vacuum cannot be driven by hand.':D.on?'Let go to stop. Watch out for stairs.':blocked?'The vacuum is busy. Stop it on Home or send it to the dock first.':'Keep the vacuum in sight while you drive.';
+  document.querySelectorAll('[data-ctl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ctl===D.ctl));document.querySelectorAll('[data-spd]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.spd===D.spd));
+  $('stick').hidden=D.ctl!=='stick';$('pad').hidden=D.ctl!=='pad';document.querySelectorAll('#pad button').forEach(b=>b.disabled=!D.on);$('drDock').disabled=!S.online||busy}
+async function driveOn(){if(D.on||D.busy)return;D.busy=true;drawDrive();
+  try{await api('PUT',CAP+HR,{action:'enable'});if(sub==='drive'&&visible)D.on=true;else api('PUT',CAP+HR,{action:'disable'}).catch(()=>{})}catch(e){toast(e.message)}
+  D.busy=false;drawDrive()}
+function rest(){D.v=D.a=0;D.ptr=null;$('stick').firstElementChild.style.transform='';document.querySelectorAll('#pad .on').forEach(b=>b.classList.remove('on'))}
+async function driveOff(){if(!D.on)return;rest();clearInterval(D.timer);D.timer=0;D.on=false;D.again=false;drawDrive();
+  for(let i=0;i<5;i++)try{await vec(0,0);await api('PUT',CAP+HR,{action:'disable'});break}catch(e){if(i===4)toast('Could not reach the vacuum to stop it. Use the button on the vacuum.');await new Promise(r=>setTimeout(r,300))}
+  setTimeout(poll,500)}
+/* The app went to the background: Android has already stopped the vacuum itself. */
+function driveLost(){rest();clearInterval(D.timer);D.timer=0;D.on=D.again=false;drawDrive()}
+/* One request at a time, always the newest position, so commands can't queue up. */
+async function push(){if(D.sending){D.again=true;return}D.sending=true;
+  do{D.again=false;try{await vec(D.v,D.a)}catch(e){D.sending=false;if(D.on){toast('Connection lost. Stopping.');driveOff()}return}}while(D.again);
+  D.sending=false}
+function steer(x,y){if(!D.on)return;D.v=Math.round(y*D.spd*100)/100;D.a=Math.round(x*120*Math.max(D.spd,.5));
+  if(!D.v&&!D.a)return still();if(!D.timer){D.timer=setInterval(push,250);push()}}
+/* Finger back in the middle: stop, but keep following it. */
+function still(){const was=D.timer;clearInterval(D.timer);D.timer=0;D.v=D.a=0;if(was)push()}
+function halt(){still();rest()}
+function stickAt(e){const b=$('stick').getBoundingClientRect(),R=b.width/2,lim=R-52;let x=e.clientX-b.left-R,y=e.clientY-b.top-R;const d=Math.hypot(x,y);if(d>lim){x*=lim/d;y*=lim/d}
+  $('stick').firstElementChild.style.transform=`translate(${x}px,${y}px)`;x/=lim;y/=-lim;const dead=n=>Math.abs(n)<.15?0:(n-Math.sign(n)*.15)/.85;steer(dead(x),dead(y))}
+/* ---- Options and system options ---- */
+const flag=(id,on)=>$(id).setAttribute('aria-checked',!!on),fail=(id,t)=>{$(id).textContent=t||'';$(id).hidden=!t};
+async function loadOptions(){const C='CarpetModeControlCapability';$('opFind').disabled=!S.online;$('opCarpet').hidden=S.caps.length&&!S.caps.includes(C);$('opCarpet').disabled=true;
+  if(!S.online)return fail('opErr','Not connected to the vacuum.');
+  try{flag('opCarpet',(await api('GET',CAP+C)).enabled);$('opCarpet').disabled=false;fail('opErr')}catch(e){fail('opErr',e.message)}}
+/* Valetudo keeps these times in UTC; the page shows them in the phone's own time. */
+const two=n=>String(n).padStart(2,'0'),fromUtc=t=>{const d=new Date();d.setUTCHours(t.hour,t.minute,0,0);return two(d.getHours())+':'+two(d.getMinutes())},
+  toUtc=v=>{const[h,m]=v.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);return{hour:d.getUTCHours(),minute:d.getUTCMinutes()}};
+async function loadSystem(){const has=c=>!S.caps.length||S.caps.includes(c);
+  $('volBox').hidden=!has('SpeakerVolumeControlCapability');$('volTest').hidden=!has('SpeakerTestCapability');$('dndBox').hidden=!has('DoNotDisturbCapability');
+  for(const i of['vol','volTest','dnd','dndA','dndB'])$(i).disabled=true;if(!S.online)return fail('sysErr','Not connected to the vacuum.');
+  try{const[v,d]=await Promise.all([has('SpeakerVolumeControlCapability')?api('GET',CAP+'SpeakerVolumeControlCapability'):null,has('DoNotDisturbCapability')?api('GET',CAP+'DoNotDisturbCapability'):null]);
+    if(v){$('vol').value=v.volume;$('volNow').textContent=Math.round(v.volume)+'%'}
+    if(d){flag('dnd',d.enabled);$('dndTimes').hidden=!d.enabled;$('dndA').value=fromUtc(d.start);$('dndB').value=fromUtc(d.end)}
+    for(const i of['vol','volTest','dnd','dndA','dndB'])$(i).disabled=false;fail('sysErr')}catch(e){fail('sysErr',e.message)}}
+async function saveDnd(on){const a=$('dndA').value,b=$('dndB').value;if(!a||!b||a===b){toast('Choose two different times');return loadSystem()}
+  await act('DoNotDisturbCapability',{enabled:on,start:toUtc(a),end:toUtc(b)},()=>toast(on?`Quiet from ${a} to ${b}`:'Do not disturb is off'));loadSystem()}
 function draw(){
+  if(sub==='drive')drawDrive();
   drawNotes();
   drawTools();
   $('rowUp').textContent=$('upState').textContent=Native.updateState();$('auto').setAttribute('aria-checked',Native.autoUpdate());
@@ -319,7 +401,7 @@ async function poll(){
     S.online=true;showErr(S.errText);$('st').textContent=NAMES[S.status]||cap(S.status);
     $('sub').textContent=S.bat==null?'':`Battery ${S.bat}%`+(S.batFlag==='charging'?', charging':'');
     if(S.status==='cleaning')Native.watch();
-    pullMap();if(tab==='set'&&sub==='stats'&&moving()&&Date.now()-statAt>9000)loadStats();
+    pullMap();if(sub==='stats'&&moving()&&Date.now()-statAt>9000)loadStats();
   }catch(e){S.online=false;loaded=false;$('st').textContent='Not connected';$('sub').textContent='';showErr(e.message)}
   polling=false;draw();if(visible&&hasBase())timer=setTimeout(poll,S.online?3000:6000);
 }
@@ -343,21 +425,24 @@ $('clear').onclick=()=>{S.sel=[];draw()};
 const hasBase=()=>!!JSON.parse(Native.settings()).base;
 let tab='home';
 let sub='';
-const SUBS={ip:'Robot IP',notes:'Notifications',care:'Maintenance',stats:'Statistics',update:'App update',val:'Valetudo update',about:'About'};
+const SUBS={ip:'Robot IP',notes:'Notifications',update:'App update',val:'Valetudo update',about:'About'},
+  RSUBS={drive:'Manual control',options:'Options',system:'System options',care:'Maintenance',stats:'Statistics'};
 function showSub(n){
   if(n==='ip'){const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
     $('pass').placeholder=s.hasPass?'Saved. Leave empty to keep it':'';$('setErr').hidden=true}
-  sub=n;careAsk='';$('setList').hidden=!!n;$('setBack').hidden=!n;$('setTitle').textContent=SUBS[n]||'Settings';
-  for(const i in SUBS)$('sub-'+i).hidden=i!==n;
-  if(n==='care'||!n)loadCare();if(n==='stats')loadStats();
+  if(sub==='drive'&&n!=='drive')driveOff();
+  sub=n;careAsk='';const p=tab==='robot'?'robot':'set',list=p==='robot'?RSUBS:SUBS;
+  $(p+'List').hidden=!!n;$(p+'Back').hidden=!n;$(p+'Title').textContent=list[n]||(p==='robot'?'Robot':'Settings');
+  for(const i in list)$('sub-'+i).hidden=i!==n;
+  if(n==='care'||!n&&p==='robot')loadCare();if(n==='stats')loadStats();if(n==='options')loadOptions();if(n==='system')loadSystem();if(n==='drive'){drawDrive()}
   if(n==='val'){$('valMsg').hidden=$('valLog').hidden=true}
   $('rowIp').textContent=(JSON.parse(Native.settings()).base||'Not set').replace('http://','');scrollTo(0,0);
 }
 document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>showSub(b.dataset.sub));
-$('setBack').onclick=()=>showSub('');
+$('setBack').onclick=$('robotBack').onclick=()=>showSub('');
 function show(t){
-  if(t==='set')showSub('');
-  tab=t;for(const i of['home','mapPage','set'])$(i).hidden=i!==t;
+  if(sub)showSub('');
+  tab=t;for(const i of['home','mapPage','robot','set'])$(i).hidden=i!==t;if(t==='set'||t==='robot')showSub('');
   document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   scrollTo(0,0);draw();if(t==='mapPage'&&S.online)pullMap(true);
 }
@@ -365,6 +450,17 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.
 document.querySelectorAll('.ver').forEach(e=>e.textContent=Native.version());
 document.querySelectorAll('[data-note]').forEach(b=>b.onclick=()=>{Native.setNote(b.dataset.note,b.getAttribute('aria-checked')!=='true');drawNotes()});
 $('noteAllow').onclick=()=>Native.allowNotes();$('noteTest').onclick=()=>Native.testNote();
+$('drOn').onclick=()=>D.on?driveOff():driveOn();
+document.querySelectorAll('[data-ctl]').forEach(b=>b.onclick=()=>{halt();D.ctl=b.dataset.ctl;drawDrive()});document.querySelectorAll('[data-spd]').forEach(b=>b.onclick=()=>{D.spd=+b.dataset.spd;drawDrive()});
+$('drDock').onclick=async()=>{await driveOff();basic('home')};
+{const st=$('stick'),end=e=>{if(e.pointerId===D.ptr)halt()};
+ st.onpointerdown=e=>{if(!D.on||D.ptr!==null)return;D.ptr=e.pointerId;st.setPointerCapture(e.pointerId);stickAt(e)};st.onpointermove=e=>{if(e.pointerId===D.ptr)stickAt(e)};st.onpointerup=st.onpointercancel=st.onlostpointercapture=end;
+ document.querySelectorAll('#pad button').forEach(b=>{const[y,x]=b.dataset.go.split(',').map(Number);b.onpointerdown=e=>{if(!D.on||D.ptr!==null)return;D.ptr=e.pointerId;b.setPointerCapture(e.pointerId);b.classList.add('on');steer(x,y)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=end;b.oncontextmenu=e=>e.preventDefault()})}
+$('opFind').onclick=()=>$('find').onclick();
+$('opCarpet').onclick=async()=>{const on=$('opCarpet').getAttribute('aria-checked')!=='true';await act('CarpetModeControlCapability',{action:on?'enable':'disable'},()=>toast('Carpet mode is '+(on?'on':'off')));loadOptions()};
+$('vol').oninput=()=>{$('volNow').textContent=$('vol').value+'%'};$('vol').onchange=async()=>{await act('SpeakerVolumeControlCapability',{action:'set_volume',value:+$('vol').value});loadSystem()};
+$('volTest').onclick=()=>act('SpeakerTestCapability',{action:'play_test_sound'});
+$('dnd').onclick=()=>saveDnd($('dnd').getAttribute('aria-checked')!=='true');$('dndA').onchange=$('dndB').onchange=()=>saveDnd(true);
 $('valChk').onclick=valCheck;$('valOpen').onclick=()=>{if(!Native.openRobot())toast('Could not open the vacuum page')};
 $('chk').onclick=()=>Native.checkUpdate();
 $('auto').onclick=()=>{Native.setAutoUpdate(!Native.autoUpdate());draw()};
@@ -375,8 +471,8 @@ let tall={};addEventListener('resize',()=>{const w=innerWidth;tall[w]=Math.max(t
 $('save').onclick=()=>{if(!$('addr').value.trim()){$('setErr').textContent='Type the vacuum address first, for example 192.168.1.50';$('setErr').hidden=false;$('addr').focus();return}
   if(!Native.save($('addr').value,$('user').value,$('pass').value)){$('setErr').textContent='That address is not valid. Example: 192.168.1.50';$('setErr').hidden=false;return}
   loaded=false;S.online=false;M.img=null;M.raw='';M.last=0;Z.list=[];Z.pin=null;S.sel=[];$('st').textContent='Connecting…';$('sub').textContent='';showErr('');document.activeElement.blur();show('home');poll()};
-window.goBack=()=>{if(tab==='home')return false;if(tab==='set'&&sub&&hasBase()){showSub('');return true}show('home');return true};
-window.appVisible=v=>{visible=v;if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};
+window.goBack=()=>{if(tab==='home')return false;if(sub&&hasBase()){showSub('');return true}show('home');return true};
+window.appVisible=v=>{visible=v;if(!v)driveLost();else if(sub==='options')loadOptions();else if(sub==='system')loadSystem();if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};
 /* ---- Map. Pixels are map cells; entity points are in cm, so they are divided by pixelSize. ---- */
 const M={img:null,ids:null,box:null,rooms:[],ents:[],px:5,z:1,ox:0,oy:0,last:0,busy:false,raw:''};
 const TINT=['#2f5d78','#6b5a8c','#7a6636','#3f6e4f','#80504f','#4b6670'];
