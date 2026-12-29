@@ -23,6 +23,9 @@ nav button[aria-current=page]{color:var(--ac);font-weight:650}
 .list button>span{flex:1;min-width:0}.list b{display:block;font-weight:600;font-size:17px}.list small{display:block;color:var(--dim);font-size:14px;overflow-wrap:anywhere}
 .list svg,#setBack svg{width:22px;height:22px;fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #setBack{border:0;background:none;width:48px;padding:0;margin-left:-12px;display:flex;align-items:center;justify-content:center}#setBack svg{stroke:var(--tx)}
+.tog{display:flex;align-items:center;text-align:left;margin:16px 0 8px;border:0;background:none;padding:8px 0}.tog span{flex:1}.tog small{display:block;color:var(--dim);font-size:14px}
+.tog i{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none}.tog i:after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--tx)}
+.tog[aria-checked=true] i{background:var(--ac)}.tog[aria-checked=true] i:after{left:24px}
 .setHead{justify-content:flex-start}
 .card{background:#151f24;border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
 .card h2{font-size:18px;color:var(--tx);margin:0 0 12px}.card p{margin:0 0 14px;color:var(--dim)}.card p.err{color:var(--bad)}
@@ -74,7 +77,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  <header class="setHead"><button id="setBack" aria-label="Back to Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="setTitle">Settings</h1></header>
  <div class="list" id="setList">
   <button data-sub="ip"><span><b>Robot IP</b><small id="rowIp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button data-sub="update"><span><b>Update</b><small>Version <span class="ver"></span></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="update"><span><b>Update</b><small id="rowUp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="about"><span><b>About</b><small>App, vacuum and Valetudo details</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
  </div>
  <section class="card" id="sub-ip" hidden>
@@ -85,8 +88,10 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
   <p class="err" id="setErr" hidden></p>
   <button id="save" class="main">Save and connect</button></section>
  <section class="card" id="sub-update" hidden>
-  <p>You have version <span class="ver"></span>. New versions are on your GitHub releases page. Sign in to GitHub in the browser to see them.</p>
-  <button id="upd" class="wide">Open releases page</button></section>
+  <p>Installed: <span id="upState"></span></p>
+  <button id="chk" class="main">Check for updates</button>
+  <button id="auto" class="wide tog" role="switch"><span>Check automatically<small>When you open the app, at most every 6 hours</small></span><i></i></button>
+  <button id="upd" class="wide" style="border:0;background:none;color:var(--ac)">All versions on GitHub</button></section>
  <section class="card" id="sub-about" hidden>
   <dl><dt>App</dt><dd>S5 Vacuum <span class="ver"></span></dd><dt>Vacuum</dt><dd id="abModel">Not connected</dd><dt>Valetudo</dt><dd id="abVal">Not connected</dd></dl>
   <p style="margin:14px 0 0">Talks to the vacuum directly on your home network. No cloud and no account. Not affiliated with Valetudo or Roborock.</p></section>
@@ -120,6 +125,7 @@ function chips(box,list,now,label,pick){
     b.setAttribute('aria-pressed',v===now);b.disabled=!S.online;b.onclick=()=>pick(v);return b}));
 }
 function draw(){
+  $('rowUp').textContent=$('upState').textContent=Native.updateState();$('auto').setAttribute('aria-checked',Native.autoUpdate());
   $('st2').textContent=$('st').textContent;$('sub2').textContent=$('sub').textContent;$('abModel').textContent=S.online&&S.model||'Not connected';$('abVal').textContent=S.online&&S.val||'Not connected';
   const on=S.online,n=S.sel.length;
   paint();
@@ -206,12 +212,14 @@ function show(t){
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
 document.querySelectorAll('.ver').forEach(e=>e.textContent=Native.version());
+$('chk').onclick=()=>Native.checkUpdate();
+$('auto').onclick=()=>{Native.setAutoUpdate(!Native.autoUpdate());draw()};
 $('upd').onclick=()=>{if(!Native.openReleases())toast('No browser found on this phone')};
 /* Hide the bottom bar while the keyboard is open. */
 let tall={};addEventListener('resize',()=>{const w=innerWidth;tall[w]=Math.max(tall[w]||0,innerHeight);
   document.body.classList.toggle('typing',document.activeElement.tagName==='INPUT'&&innerHeight<tall[w]*.8)});tall[innerWidth]=innerHeight;
-$('save').onclick=()=>{if(!$('addr').value.trim()){$('setErr').textContent='Type the vacuum address first, for example 192.168.1.3';$('setErr').hidden=false;$('addr').focus();return}
-  if(!Native.save($('addr').value,$('user').value,$('pass').value)){$('setErr').textContent='That address is not valid. Example: 192.168.1.3';$('setErr').hidden=false;return}
+$('save').onclick=()=>{if(!$('addr').value.trim()){$('setErr').textContent='Type the vacuum address first, for example 192.168.1.50';$('setErr').hidden=false;$('addr').focus();return}
+  if(!Native.save($('addr').value,$('user').value,$('pass').value)){$('setErr').textContent='That address is not valid. Example: 192.168.1.50';$('setErr').hidden=false;return}
   loaded=false;S.online=false;M.img=null;M.raw='';M.last=0;$('st').textContent='Connecting…';$('sub').textContent='';showErr('');document.activeElement.blur();show('home');poll()};
 window.goBack=()=>{if(tab==='home')return false;if(tab==='set'&&sub&&hasBase()){showSub('');return true}show('home');return true};
 window.appVisible=v=>{visible=v;if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};

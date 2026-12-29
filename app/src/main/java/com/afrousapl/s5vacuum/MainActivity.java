@@ -34,9 +34,10 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Native");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
+        Updater.whatsNew(this);
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); js("window.appVisible&&appVisible(true)"); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); js("window.appVisible&&appVisible(true)"); Updater.check(this, true); }
     @Override protected void onPause() { js("window.appVisible&&appVisible(false)"); web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { pool.shutdownNow(); web.destroy(); web = null; super.onDestroy(); }
 
@@ -70,10 +71,15 @@ public class MainActivity extends Activity {
             catch (Exception e) { return "?"; }
         }
 
+        @JavascriptInterface public String updateState() { return Updater.state(MainActivity.this); }
+        @JavascriptInterface public void checkUpdate() { runOnUiThread(() -> Updater.check(MainActivity.this, false)); }
+        @JavascriptInterface public boolean autoUpdate() { return App.prefs(MainActivity.this).getBoolean("autoupdate", true); }
+        @JavascriptInterface public void setAutoUpdate(boolean on) { App.prefs(MainActivity.this).edit().putBoolean("autoupdate", on).apply(); }
+
         @JavascriptInterface public boolean openReleases() {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/AfroUSApl/S5Vacuum/releases/latest")));
+                        Uri.parse("https://github.com/AfroUSApl/S5Vacuum-releases/releases")));
                 return true;
             } catch (Exception e) { return false; }
         }
