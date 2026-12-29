@@ -1,0 +1,74 @@
+package com.afrousapl.s5vacuum;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+/** Small HTTP client for Valetudo's local REST API. No Android classes, so it can be tested on a PC. */
+final class Api {
+    static final class Result {
+        final int code; final String body;
+        Result(int code, String body) { this.code = code; this.body = body; }
+    }
+
+    private Api() {}
+
+    /** Accepts "192.168.1.3", "http://192.168.1.3/#/" and so on; returns "http://host[:port]" or null. */
+    static String cleanAddress(String in) {
+        String s = in == null ? "" : in.trim();
+        if (s.isEmpty()) return null;
+        if (!s.contains("://")) s = "http://" + s;
+        try {
+            URL u = new URL(s);
+            String p = u.getProtocol();
+            if (!(p.equals("http") || p.equals("https"))) return null;
+            if (!u.getHost().matches("[A-Za-z0-9._-]+")) return null;
+            return p + "://" + u.getHost() + (u.getPort() > 0 ? ":" + u.getPort() : "");
+        } catch (Exception e) { return null; }
+    }
+
+    static boolean allowed(String method, String path) {
+        return (method.equals("GET") || method.equals("PUT"))
+                && path.matches("/api/v2/robot(/[A-Za-z0-9_]+)*");
+    }
+
+    /** code 0 means the robot could not be reached. */
+    static Result call(String base, String user, String pass, String method, String path, String body) {
+        if (base == null || !allowed(method, path)) return new Result(-1, "Request not allowed");
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(base + path).openConnection();
+            c.setRequestMethod(method);
+            c.setConnectTimeout(4000);
+            c.setReadTimeout(8000);
+            c.setInstanceFollowRedirects(false);
+            c.setUseCaches(false);
+            if (user != null && !user.isEmpty()) {
+                String t = user + ":" + (pass == null ? "" : pass);
+                c.setRequestProperty("Authorization", "Basic "
+                        + Base64.getEncoder().encodeToString(t.getBytes(StandardCharsets.UTF_8)));
+            }
+            if (method.equals("PUT")) {
+                byte[] b = (body == null ? "{}" : body).getBytes(StandardCharsets.UTF_8);
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                c.setFixedLengthStreamingMode(b.length);
+                c.getOutputStream().write(b);
+            }
+            int code = c.getResponseCode();
+            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            if (in != null) {
+                byte[] buf = new byte[8192];
+                for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                in.close();
+            }
+            return new Result(code, new String(out.toByteArray(), StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return new Result(0, String.valueOf(e.getMessage()));
+        } finally { if (c != null) c.disconnect(); }
+    }
+}

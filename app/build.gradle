@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.afrousapl.s5vacuum'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.afrousapl.s5vacuum'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1"
+    }
+    signingConfigs {
+        shared {
+            storeFile file('s5vacuum.keystore')
+            storePassword 's5vacuum'
+            keyAlias 's5vacuum'
+            keyPassword 's5vacuum'
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.shared } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+}

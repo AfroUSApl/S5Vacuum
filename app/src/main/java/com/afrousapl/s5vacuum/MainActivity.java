@@ -1,0 +1,77 @@
+package com.afrousapl.s5vacuum;
+
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONObject;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Shows the bundled screen (assets/index.html) and does the network calls for it. */
+public class MainActivity extends Activity {
+    private WebView web;
+    private SharedPreferences prefs;
+    private final ExecutorService pool = Executors.newFixedThreadPool(3);
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("robot", MODE_PRIVATE);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#10181C"));
+        web.getSettings().setJavaScriptEnabled(true);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+        });
+        web.addJavascriptInterface(new Bridge(), "Native");
+        setContentView(web);
+        web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override protected void onResume() { super.onResume(); web.onResume(); js("window.appVisible&&appVisible(true)"); }
+    @Override protected void onPause() { js("window.appVisible&&appVisible(false)"); web.onPause(); super.onPause(); }
+    @Override protected void onDestroy() { pool.shutdownNow(); web.destroy(); web = null; super.onDestroy(); }
+
+    @Override public void onBackPressed() {
+        web.evaluateJavascript("window.goBack?goBack():false", r -> { if (!"true".equals(r)) finish(); });
+    }
+
+    private void js(String code) { if (web != null) web.evaluateJavascript(code, null); }
+
+    private final class Bridge {
+        @JavascriptInterface public void request(int id, String method, String path, String body) {
+            String base = prefs.getString("base", null);
+            String user = prefs.getString("user", ""), pass = prefs.getString("pass", "");
+            pool.execute(() -> {
+                Api.Result r = Api.call(base, user, pass, method, path, body);
+                runOnUiThread(() -> js("onReply(" + id + "," + r.code + "," + JSONObject.quote(r.body) + ")"));
+            });
+        }
+
+        /** The password itself is never handed back to the page. */
+        @JavascriptInterface public String settings() {
+            try {
+                return new JSONObject().put("base", prefs.getString("base", ""))
+                        .put("user", prefs.getString("user", ""))
+                        .put("hasPass", !prefs.getString("pass", "").isEmpty()).toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        /** Empty password keeps the saved one; empty user clears both. */
+        @JavascriptInterface public boolean save(String address, String user, String pass) {
+            String base = Api.cleanAddress(address);
+            if (base == null) return false;
+            SharedPreferences.Editor e = prefs.edit().putString("base", base).putString("user", user.trim());
+            if (user.trim().isEmpty()) e.remove("pass");
+            else if (!pass.isEmpty()) e.putString("pass", pass);
+            e.apply();
+            return true;
+        }
+    }
+}
