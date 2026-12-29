@@ -1,5 +1,10 @@
 # Changes
 
+## 0.10 (code 10)
+
+- Settings > Maintenance: how much life is left in the brushes, filter and sensors, with a reset for each
+- Settings > Statistics: area and time for the last clean, and totals
+
 ## 0.9 (code 9)
 
 - New app icon: a white robot vacuum with a blue V

@@ -32,6 +32,11 @@ nav button[aria-current=page]{color:var(--ac);font-weight:650}
 .tog i{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none}.tog i:after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--tx)}
 .tog[aria-checked=true] i{background:var(--ac)}.tog[aria-checked=true] i:after{left:24px}
 #valLog{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;background:var(--card);border-radius:12px;padding:12px;margin:0 0 14px;font-size:14px}
+.part{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.part h2{margin:0}.part small{color:var(--dim);font-size:14px}.part>b{font-size:20px;text-align:right}
+.part .bar{grid-column:1/3;height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0}.part .bar i{display:block;height:100%;border-radius:5px;background:var(--ac)}
+.part.low .bar i{background:#ffd166}.part.low>b{color:#ffd166}.part.due .bar i{background:var(--bad)}.part.due>b{color:var(--bad)}
+.part .ask{grid-column:1/3;display:flex;gap:8px;align-items:center;margin-top:4px}.part .ask span{flex:1;font-size:14px}.part .ask .main{width:auto}
+#sub-stats dl{font-size:17px}#sub-stats dd{font-weight:650}
 .setHead{justify-content:flex-start}
 .card{background:#151f24;border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
 .card h2{font-size:18px;color:var(--tx);margin:0 0 12px}.card p{margin:0 0 14px;color:var(--dim)}.card p.err{color:var(--bad)}
@@ -85,6 +90,8 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  <header class="setHead"><button id="setBack" aria-label="Back to Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="setTitle">Settings</h1></header>
  <div class="list" id="setList">
   <button data-sub="ip"><span><b>Robot IP</b><small id="rowIp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="care"><span><b>Maintenance</b><small id="rowCare">Brushes, filter and sensors</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="stats"><span><b>Statistics</b><small>Last clean and totals</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="update"><span><b>App update</b><small id="rowUp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="val"><span><b>Valetudo update</b><small id="rowVal"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="about"><span><b>About</b><small>App, vacuum and Valetudo details</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -96,6 +103,10 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
   <label>Password<input id="pass" type="password" autocomplete="off"></label>
   <p class="err" id="setErr" hidden></p>
   <button id="save" class="main">Save and connect</button></section>
+ <section id="sub-care" hidden><p id="careMsg" role="status" style="color:var(--dim)"></p><div id="careList"></div></section>
+ <section id="sub-stats" hidden><p id="statMsg" role="status" style="color:var(--dim)"></p>
+  <div class="card" id="statNow" hidden><h2 id="statTitle"></h2><dl></dl></div>
+  <div class="card" id="statAll" hidden><h2>In total</h2><dl></dl></div></section>
  <section class="card" id="sub-update" hidden>
   <p>Installed: <span id="upState"></span></p>
   <button id="chk" class="main">Check for updates</button>
@@ -171,6 +182,54 @@ function drawTools(){
   const spot=mode==='goto'&&n&&!moving();
   $('go2').textContent=mainText(mode);$('go2').disabled=off||!n&&mode!=='rooms'&&!moving()&&!canResume();
   $('dock2').textContent=spot?'Clean spot':'Dock';$('dock2').disabled=off||spot&&!ok.zones;
+}
+/* ---- Maintenance: how much life the vacuum says is left in each part ---- */
+const PART={'brush/main':['Main brush','Fit a new one, then reset.'],'brush/side_right':['Side brush','Fit a new one, then reset.'],
+  'brush/side_left':['Left side brush','Fit a new one, then reset.'],'filter/main':['Filter','Fit a new one, then reset.'],'sensor/all':['Sensors','Wipe them with a dry, soft cloth, then reset.']};
+let care=[],careAsk='',careAt=0;
+const hours=m=>m>=60?Math.round(m/60)+' h':Math.round(m)+' min';
+async function loadCare(){
+  const C='ConsumableMonitoringCapability';
+  if(!S.online||S.caps.length&&!S.caps.includes(C)){care=[];$('careMsg').textContent=S.online?'This vacuum does not report wear.':'Not connected to the vacuum.';$('careMsg').hidden=false;return drawCare()}
+  if(!care.length){$('careMsg').textContent='Loading…';$('careMsg').hidden=false}
+  const mine=++careAt;
+  try{
+    const [list,prop]=await Promise.all([api('GET',CAP+C),api('GET',CAP+C+'/properties').catch(()=>null)]);if(mine!==careAt)return;
+    const lim=prop&&prop.availableConsumables||[];
+    care=(list||[]).map(c=>{const key=c.type+'/'+(c.subType||''),m=lim.find(l=>l.type===c.type&&l.subType===c.subType),v=c.remaining.value,pc=c.remaining.unit==='percent';
+      const max=pc?100:m&&m.maxValue,p=max?Math.max(0,Math.min(100,Math.round(v/max*100))):null;
+      return{key,path:c.type+(c.subType&&c.subType!=='none'?'/'+c.subType:''),name:(PART[key]||[cap(c.type)+(c.subType&&!['none','all','main'].includes(c.subType)?' ('+c.subType.replace(/_/g,' ')+')':'')])[0],
+        tip:(PART[key]||[0,'Clean or replace this part, then reset.'])[1],p,due:v<=0,low:v>0&&p!=null&&p<=10,text:v<=0?'Due now':pc?'':hours(v)+' of cleaning left'}});
+    $('careMsg').textContent=care.length?'Reset a part only after you have cleaned or replaced it.':'The vacuum did not report any parts.';
+  }catch(e){if(mine!==careAt)return;care=[];$('careMsg').textContent=e.message}
+  $('careMsg').hidden=false;drawCare();
+}
+function drawCare(){
+  const n=care.filter(c=>c.due||c.low).length;$('rowCare').textContent=n?many(n,'part')+' need'+(n>1?'':'s')+' attention':care.length?'All parts are fine':'Brushes, filter and sensors';
+  const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+  $('careList').replaceChildren(...care.map(c=>{
+    const d=el('div',null,'card part'+(c.due?' due':c.low?' low':''));d.dataset.part=c.key;d.append(el('h2',c.name),el('b',c.p==null?'':c.p+'%'));
+    if(c.p!=null){const b=el('div',null,'bar'),i=el('i');i.style.width=c.p+'%';b.append(i);d.append(b)}
+    if(careAsk===c.key){const a=el('div',null,'ask'),y=el('button','Reset','main'),x=el('button','Cancel');x.onclick=()=>{careAsk='';drawCare()};
+      y.onclick=()=>{careAsk='';drawCare();act('ConsumableMonitoringCapability/'+c.path,{action:'reset'},()=>{toast(c.name+' reset');loadCare()})};
+      a.append(el('span','Reset '+c.name.toLowerCase()+' to 100%?'),x,y);d.append(a)}
+    else{const b=el('button','Reset');b.setAttribute('aria-label','Reset '+c.name.toLowerCase());b.onclick=()=>{careAsk=c.key;drawCare()};d.append(el('small',c.due||c.low?c.text+(c.text?'. ':'')+c.tip:c.text),b)}
+    return d}));
+}
+/* ---- Statistics: time is in seconds, area in cm² ---- */
+let statAt=0;
+function statRows(list,box){
+  const T={time:['Time',v=>{const m=Math.round(v/60),h=Math.floor(m/60);return v<60?Math.round(v)+' s':h?h.toLocaleString()+' h '+m%60+' min':m+' min'}],area:['Area',v=>{const a=v/1e4;return(a<100?a.toFixed(1):Math.round(a).toLocaleString())+' m²'}],count:['Cleans',v=>v.toLocaleString()]};
+  const rows=['area','time','count'].map(t=>(list||[]).find(x=>x.type===t)).filter(Boolean);
+  $(box).querySelector('dl').replaceChildren(...rows.flatMap(x=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=T[x.type][0];b.textContent=T[x.type][1](x.value);return[a,b]}));
+  $(box).hidden=!rows.length;return rows.length}
+async function loadStats(){
+  statAt=Date.now();const has=c=>!S.caps.length||S.caps.includes(c),get=c=>has(c)?api('GET',CAP+c):null;
+  if(!S.online){$('statNow').hidden=$('statAll').hidden=true;$('statMsg').hidden=false;$('statMsg').textContent='Not connected to the vacuum.';return}
+  try{const [n,t]=await Promise.all([get('CurrentStatisticsCapability'),get('TotalStatisticsCapability')]);
+    $('statTitle').textContent=S.status==='cleaning'||S.status==='paused'?'This clean':'Last clean';
+    const k=statRows(n,'statNow')+statRows(t,'statAll');$('statMsg').hidden=!!k;$('statMsg').textContent='The vacuum has no statistics yet.'}
+  catch(e){$('statMsg').hidden=false;$('statMsg').textContent=e.message}
 }
 let valBusy=false;
 /* What Valetudo's updater is telling us. Class names are checked first, then the fields, in case a name changes. */
@@ -248,7 +307,7 @@ async function poll(){
     readState(await api('GET','/robot/state/attributes'));
     S.online=true;showErr(S.errText);$('st').textContent=NAMES[S.status]||cap(S.status);
     $('sub').textContent=S.bat==null?'':`Battery ${S.bat}%`+(S.batFlag==='charging'?', charging':'');
-    pullMap();
+    pullMap();if(tab==='set'&&sub==='stats'&&moving()&&Date.now()-statAt>9000)loadStats();
   }catch(e){S.online=false;loaded=false;$('st').textContent='Not connected';$('sub').textContent='';showErr(e.message)}
   polling=false;draw();if(visible&&hasBase())timer=setTimeout(poll,S.online?3000:6000);
 }
@@ -272,12 +331,13 @@ $('clear').onclick=()=>{S.sel=[];draw()};
 const hasBase=()=>!!JSON.parse(Native.settings()).base;
 let tab='home';
 let sub='';
-const SUBS={ip:'Robot IP',update:'App update',val:'Valetudo update',about:'About'};
+const SUBS={ip:'Robot IP',care:'Maintenance',stats:'Statistics',update:'App update',val:'Valetudo update',about:'About'};
 function showSub(n){
   if(n==='ip'){const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
     $('pass').placeholder=s.hasPass?'Saved. Leave empty to keep it':'';$('setErr').hidden=true}
-  sub=n;$('setList').hidden=!!n;$('setBack').hidden=!n;$('setTitle').textContent=SUBS[n]||'Settings';
+  sub=n;careAsk='';$('setList').hidden=!!n;$('setBack').hidden=!n;$('setTitle').textContent=SUBS[n]||'Settings';
   for(const i in SUBS)$('sub-'+i).hidden=i!==n;
+  if(n==='care'||!n)loadCare();if(n==='stats')loadStats();
   if(n==='val'){$('valMsg').hidden=$('valLog').hidden=true}
   $('rowIp').textContent=(JSON.parse(Native.settings()).base||'Not set').replace('http://','');scrollTo(0,0);
 }
