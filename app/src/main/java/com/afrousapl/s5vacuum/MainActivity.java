@@ -26,19 +26,19 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         prefs = getSharedPreferences("robot", MODE_PRIVATE);
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#10181C"));
         web.getSettings().setJavaScriptEnabled(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
         });
         web.addJavascriptInterface(new Bridge(), "Native");
         setContentView(web);
+        bars();
         web.loadUrl("file:///android_asset/index.html");
         Updater.whatsNew(this);
     }
 
     @Override protected void onResume() { super.onResume(); shown = true; web.onResume(); js("window.appVisible&&appVisible(true)"); Updater.check(this, true); }
-    @Override protected void onPause() { shown = false; if (driving) halt(true); js("window.appVisible&&appVisible(false)"); web.onPause(); super.onPause(); }
+    @Override protected void onPause() { shown = false; if (driving) halt(true); js("window.appVisible&&appVisible(false)"); web.onPause(); Widgets.refresh(this); super.onPause(); }
     @Override protected void onDestroy() { pool.shutdownNow(); web.destroy(); web = null; super.onDestroy(); }
 
     @Override public void onBackPressed() {
@@ -71,6 +71,22 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Colours of the window and the system bars, matching the page. */
+    private void bars() {
+        String t = App.prefs(this).getString("theme", "auto");
+        boolean dark = t.equals("dark") || !t.equals("light") && Ui.dark(this);
+        int bg = Color.parseColor(dark ? "#10181C" : "#F2F5F6"), nav = Color.parseColor(dark ? "#151F24" : "#FFFFFF");
+        web.setBackgroundColor(bg);
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(nav);
+        getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        bars();
+        js("window.applyTheme&&applyTheme()");
+    }
+
     private void askNotifications() {
         if (android.os.Build.VERSION.SDK_INT >= 33 && !App.prefs(this).getBoolean("note_asked", false)
                 || android.os.Build.VERSION.SDK_INT >= 33 && shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS")) {
@@ -99,6 +115,27 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> js("onReply(" + id + "," + r.code + "," + JSONObject.quote(r.body) + ")"));
             });
         }
+
+        /** The same text as CHANGELOG.md on GitHub. */
+        @JavascriptInterface public String changes() {
+            try (java.io.InputStream in = getAssets().open("CHANGELOG.md")) {
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+                return o.toString("UTF-8");
+            } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public String theme() { return App.prefs(MainActivity.this).getString("theme", "auto"); }
+        @JavascriptInterface public boolean night() { return Ui.dark(MainActivity.this); }
+        @JavascriptInterface public void setTheme(String t) {
+            if (!t.matches("auto|light|dark")) return;
+            App.prefs(MainActivity.this).edit().putString("theme", t).apply();
+            runOnUiThread(() -> bars());
+        }
+
+        /** Quarter turns of the map, clockwise. */
+        @JavascriptInterface public int mapTurn() { return App.prefs(MainActivity.this).getInt("map_turn", 0); }
+        @JavascriptInterface public void setMapTurn(int n) { App.prefs(MainActivity.this).edit().putInt("map_turn", n & 3).apply(); }
 
         /** The password itself is never handed back to the page. */
         @JavascriptInterface public String settings() {

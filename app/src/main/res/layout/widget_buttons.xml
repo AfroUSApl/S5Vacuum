@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:orientation="horizontal" android:padding="5dp">
+    <LinearLayout android:id="@+id/b_stop" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/w_btn" android:gravity="center" android:orientation="vertical">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/w_stop" android:importantForAccessibility="no" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Stop" android:textSize="13sp" android:textColor="@color/w_tx" android:maxLines="1" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/b_dock" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/w_btn" android:gravity="center" android:orientation="vertical">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/w_dock" android:importantForAccessibility="no" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dock" android:textSize="13sp" android:textColor="@color/w_tx" android:maxLines="1" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/b_find" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/w_btn" android:gravity="center" android:orientation="vertical">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/w_find" android:importantForAccessibility="no" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Find" android:textSize="13sp" android:textColor="@color/w_tx" android:maxLines="1" />
+    </LinearLayout>
+</LinearLayout>

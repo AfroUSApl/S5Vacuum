@@ -34,6 +34,7 @@ final class Api {
         return (method.equals("GET") || method.equals("PUT"))
                 && path.matches("/api/v2/robot(/[A-Za-z0-9_]+)*")
                 || method.equals("GET") && path.equals("/api/v2/valetudo/version")
+                || path.equals("/api/v2/valetudo/config/customizations") && (method.equals("GET") || method.equals("PUT"))   // the robot's name
                 || method.equals("GET") && path.equals("/api/v2/updater/state")
                 || method.equals("PUT") && path.equals("/api/v2/updater");
     }

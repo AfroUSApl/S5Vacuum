@@ -16,7 +16,8 @@ final class App {
 
 final class Ui {
     static int dp(Context c, int v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
-    static boolean dark(Context c) { return true; }
-    static int accent(Context c) { return 0xFF2BB3A3; }
+    /** The phone's own setting. Android's dialogs follow this one. */
+    static boolean dark(Context c) { return (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES; }
+    static int accent(Context c) { return dark(c) ? 0xFF2BB3A3 : 0xFF0B7A6E; }
     private Ui() {}
 }

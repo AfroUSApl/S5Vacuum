@@ -84,6 +84,7 @@ public class WatchService extends Service {
         work.removeCallbacksAndMessages(null);
         thread.quit();
         if (wake.isHeld()) wake.release();
+        Widgets.refresh(this);
         App.log("Watching ended");
         super.onDestroy();
     }
@@ -128,6 +129,7 @@ public class WatchService extends Service {
             }
         }
         if (status.isEmpty()) return true;
+        Widgets.seen(this, status, battery);
         String bat = battery < 0 ? "" : "Battery " + battery + "%";
         int what = watcher.step(status, flag, battery);
         App.log("Status " + status + "/" + flag + " " + battery + "% -> " + what);

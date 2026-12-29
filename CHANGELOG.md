@@ -1,5 +1,20 @@
 # Changes
 
+## 0.15 (code 15)
+
+- Four home screen widgets: open the app, Stop/Dock/Find, rooms, and statistics
+- Settings > App update shows what changed in each version
+
+## 0.14 (code 14)
+
+- Light and dark theme, or the same as the phone: Settings > Theme
+- Settings > Robot IP shows the robot's name from Valetudo, and you can change it there
+
+## 0.13 (code 13)
+
+- Map: a button turns the map, so a wide home can fill a tall screen. The app remembers it
+- The app always stays upright, also when Auto Rotate is on
+
 ## 0.12 (code 12)
 
 - New Robot button in the bottom bar
