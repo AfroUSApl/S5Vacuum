@@ -36,6 +36,7 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 - **Maintenance and statistics:** wear of the brushes, filter and sensors, and the area and time cleaned
 - **Vacuum settings:** name, carpet mode, volume, do not disturb, and finding the vacuum by sound
 - **Home screen widgets:** open the app and see the battery, Stop/Dock/Find, tap a room to clean it, and statistics
+- **Map backup:** save the map as a file or a picture, and put room names, restricted areas and virtual walls back from a file
 - **Theme:** light, dark, or the same as the phone
 - **Updates:** the app finds its own new versions here on GitHub and installs them when you agree. It can also check whether there is a newer Valetudo
 

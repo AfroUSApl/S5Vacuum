@@ -87,6 +87,41 @@ public class MainActivity extends Activity {
         js("window.applyTheme&&applyTheme()");
     }
 
+    /* ---- Files: Android's own file picker chooses the place, so the app needs no storage permission. ---- */
+    private static final int SAVE = 21, OPEN = 22, MAX_FILE = 8_000_000;
+    private java.io.File waiting() { return new java.io.File(getCacheDir(), "to_save"); }
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != SAVE && code != OPEN) return;
+        Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+        if (uri == null) { js(code == SAVE ? "window.onSaved&&onSaved('')" : "window.onFile&&onFile(null,'')"); return; }
+        new Thread(() -> {
+            String done;
+            try {
+                if (code == SAVE) {
+                    try (java.io.InputStream in = new java.io.FileInputStream(waiting()); java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt")) { copy(in, out, Integer.MAX_VALUE); }
+                    waiting().delete();
+                    done = "window.onSaved&&onSaved('ok')";
+                } else {
+                    java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                    try (java.io.InputStream in = getContentResolver().openInputStream(uri)) { copy(in, b, MAX_FILE); }
+                    done = "window.onFile&&onFile(" + JSONObject.quote(b.toString("UTF-8")) + ",'')";
+                }
+            } catch (Exception e) {
+                App.log("! File: " + e);
+                done = code == SAVE ? "window.onSaved&&onSaved('failed')" : "window.onFile&&onFile(null,'The file could not be read.')";
+            }
+            String s = done;
+            runOnUiThread(() -> js(s));
+        }).start();
+    }
+    private static void copy(java.io.InputStream in, java.io.OutputStream out, int max) throws java.io.IOException {
+        if (in == null || out == null) throw new java.io.IOException("no file");
+        byte[] b = new byte[16384];
+        long all = 0;
+        for (int n; (n = in.read(b)) > 0; ) { all += n; if (all > max) throw new java.io.IOException("too big"); out.write(b, 0, n); }
+    }
+
     private void askNotifications() {
         if (android.os.Build.VERSION.SDK_INT >= 33 && !App.prefs(this).getBoolean("note_asked", false)
                 || android.os.Build.VERSION.SDK_INT >= 33 && shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS")) {
@@ -136,6 +171,18 @@ public class MainActivity extends Activity {
         /** What time each schedule is meant to have on the clock here, for when summer time starts or ends. */
         @JavascriptInterface public String planMemory() { return App.prefs(MainActivity.this).getString("plan", "{}"); }
         @JavascriptInterface public void setPlanMemory(String json) { App.prefs(MainActivity.this).edit().putString("plan", json).apply(); }
+
+        @JavascriptInterface public boolean saveFile(String name, String mime, String base64) {
+            try (java.io.OutputStream o = new java.io.FileOutputStream(waiting())) { o.write(android.util.Base64.decode(base64, android.util.Base64.DEFAULT)); }
+            catch (Exception e) { App.log("! File: " + e); return false; }
+            runOnUiThread(() -> pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(mime).putExtra(Intent.EXTRA_TITLE, name), SAVE));
+            return true;
+        }
+        @JavascriptInterface public void openFile() { runOnUiThread(() -> pick(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), OPEN)); }
+        private void pick(Intent i, int code) {
+            try { startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE), code); }
+            catch (Exception e) { js(code == SAVE ? "onSaved('failed')" : "onFile(null,'This phone has no file picker.')"); }
+        }
 
         /** Quarter turns of the map, clockwise. */
         @JavascriptInterface public int mapTurn() { return App.prefs(MainActivity.this).getInt("map_turn", 0); }
