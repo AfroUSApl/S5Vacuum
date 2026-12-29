@@ -16,6 +16,10 @@ An Android remote for the Roborock S5 Max running [Valetudo](https://valetudo.cl
 
 *Screenshots show sample data and a made-up home.*
 
+## Why I made it
+
+I put Valetudo on my vacuum and I like having it without the cloud, but I did not enjoy using it on my phone. I missed the options of the stock Roborock app, and most of all how easy it was to use. I had used that app for many years, so my brain had learned it and everything felt natural. So I made an app that feels that simple again, but works without the cloud.
+
 ## What it does
 
 - **Cleaning:** clean everywhere or only the rooms you pick, in your order, with 1 to 3 passes. Pause, stop, dock, suction, and mop water when the tank is attached
@@ -71,3 +75,7 @@ The screens are one file, [index.html](app/src/main/assets/index.html). The [Jav
 To [Hypfer](https://github.com/Hypfer) and everyone behind [Valetudo](https://github.com/Hypfer/Valetudo), who make it possible to use these vacuums without the cloud.
 
 This is an independent project. It is not affiliated with or endorsed by Valetudo or Roborock.
+
+## Licence
+
+[MIT](LICENSE)
