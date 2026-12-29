@@ -1,5 +1,11 @@
 # Changes
 
+## 0.11 (code 11)
+
+- Notifications when the vacuum is back on its dock, has stopped, or needs help
+- While it cleans, a small notification shows the status, with Pause and Dock buttons
+- Settings > Notifications: choose which ones you want, and send a test
+
 ## 0.10 (code 10)
 
 - Settings > Maintenance: how much life is left in the brushes, filter and sensors, with a reset for each

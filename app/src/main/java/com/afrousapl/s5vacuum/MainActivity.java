@@ -45,6 +45,22 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.goBack?goBack():false", r -> { if (!"true".equals(r)) finish(); });
     }
 
+    private void askNotifications() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !App.prefs(this).getBoolean("note_asked", false)
+                || android.os.Build.VERSION.SDK_INT >= 33 && shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS")) {
+            App.prefs(this).edit().putBoolean("note_asked", true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+        } else openNotificationSettings();
+    }
+    private void openNotificationSettings() {
+        try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())); }
+        catch (Exception e) { App.log("! No notification settings: " + e); }
+    }
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        super.onRequestPermissionsResult(code, p, r);
+        js("window.draw&&draw()");           // the next status check starts the watching if the vacuum is cleaning
+    }
+
     private void js(String code) { if (web != null) web.evaluateJavascript(code, null); }
 
     private final class Bridge {
@@ -75,6 +91,28 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void checkUpdate() { runOnUiThread(() -> Updater.check(MainActivity.this, false)); }
         @JavascriptInterface public boolean autoUpdate() { return App.prefs(MainActivity.this).getBoolean("autoupdate", true); }
         @JavascriptInterface public void setAutoUpdate(boolean on) { App.prefs(MainActivity.this).edit().putBoolean("autoupdate", on).apply(); }
+
+        /** The vacuum is cleaning, or was just told to. Asks for permission once, the first time it matters. */
+        @JavascriptInterface public void watch() {
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (WatchService.allowed(MainActivity.this)) WatchService.start(MainActivity.this);
+                else if (!App.prefs(MainActivity.this).getBoolean("note_asked", false) && android.os.Build.VERSION.SDK_INT >= 33
+                        && (WatchService.wants(MainActivity.this, "done") || WatchService.wants(MainActivity.this, "help"))) askNotifications();
+            });
+        }
+        @JavascriptInterface public String notes() {
+            Activity a = MainActivity.this;
+            return "{\"done\":" + WatchService.wants(a, "done") + ",\"help\":" + WatchService.wants(a, "help") + ",\"allowed\":" + WatchService.allowed(a) + "}";
+        }
+        @JavascriptInterface public void setNote(String k, boolean on) {
+            if (!k.equals("done") && !k.equals("help")) return;
+            Activity a = MainActivity.this;
+            App.prefs(a).edit().putBoolean("note_" + k, on).apply();
+            if (!WatchService.wants(a, "done") && !WatchService.wants(a, "help")) WatchService.stop(a);
+        }
+        @JavascriptInterface public void allowNotes() { runOnUiThread(() -> askNotifications()); }
+        @JavascriptInterface public void testNote() { WatchService.alert(MainActivity.this, "Test from S5 Vacuum", "Notifications are working."); }
 
         /** Opens the vacuum's own web page in the browser. */
         @JavascriptInterface public boolean openRobot() {
