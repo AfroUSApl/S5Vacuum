@@ -17,6 +17,13 @@ nav button[aria-current=page]{color:var(--ac);font-weight:650}
 .mapHead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.mapHead b{font-size:22px}.mapHead span{color:var(--dim)}
 .mapBar{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 .main{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:650}
+.list{background:#151f24;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:8px}
+.list button{width:100%;min-height:72px;border:0;border-radius:0;background:none;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 16px}
+.list button+button{border-top:1px solid var(--line)}
+.list button>span{flex:1;min-width:0}.list b{display:block;font-weight:600;font-size:17px}.list small{display:block;color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+.list svg,#setBack svg{width:22px;height:22px;fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#setBack{border:0;background:none;width:48px;padding:0;margin-left:-12px;display:flex;align-items:center;justify-content:center}#setBack svg{stroke:var(--tx)}
+.setHead{justify-content:flex-start}
 .card{background:#151f24;border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
 .card h2{font-size:18px;color:var(--tx);margin:0 0 12px}.card p{margin:0 0 14px;color:var(--dim)}.card p.err{color:var(--bad)}
 .card .main,.wide{width:100%}
@@ -64,18 +71,23 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  <div class="mapBar"><button id="go2" class="main" disabled></button><button id="dock2" disabled>Dock</button></div>
 </main>
 <main id="set" hidden>
- <header><h1>Settings</h1></header>
- <section class="card"><h2>Robot IP</h2>
+ <header class="setHead"><button id="setBack" aria-label="Back to Settings" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="setTitle">Settings</h1></header>
+ <div class="list" id="setList">
+  <button data-sub="ip"><span><b>Robot IP</b><small id="rowIp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="update"><span><b>Update</b><small>Version <span class="ver"></span></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="about"><span><b>About</b><small>App, vacuum and Valetudo details</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+ </div>
+ <section class="card" id="sub-ip" hidden>
   <p>Your phone must be on your home network.</p>
   <label>Vacuum address<input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="Type the address here"></label>
   <label>Username (only if you set one in Valetudo)<input id="user" autocapitalize="off" autocomplete="off"></label>
   <label>Password<input id="pass" type="password" autocomplete="off"></label>
   <p class="err" id="setErr" hidden></p>
   <button id="save" class="main">Save and connect</button></section>
- <section class="card"><h2>Update</h2>
+ <section class="card" id="sub-update" hidden>
   <p>You have version <span class="ver"></span>. New versions are on your GitHub releases page. Sign in to GitHub in the browser to see them.</p>
   <button id="upd" class="wide">Open releases page</button></section>
- <section class="card"><h2>About</h2>
+ <section class="card" id="sub-about" hidden>
   <dl><dt>App</dt><dd>S5 Vacuum <span class="ver"></span></dd><dt>Vacuum</dt><dd id="abModel">Not connected</dd><dt>Valetudo</dt><dd id="abVal">Not connected</dd></dl>
   <p style="margin:14px 0 0">Talks to the vacuum directly on your home network. No cloud and no account. Not affiliated with Valetudo or Roborock.</p></section>
 </main>
@@ -175,9 +187,19 @@ $('find').onclick=()=>act('LocateCapability',{action:'locate'},()=>toast('Listen
 $('clear').onclick=()=>{S.sel=[];draw()};
 const hasBase=()=>!!JSON.parse(Native.settings()).base;
 let tab='home';
-function show(t){
-  if(t==='set'&&tab!=='set'){const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
+let sub='';
+const SUBS={ip:'Robot IP',update:'Update',about:'About'};
+function showSub(n){
+  if(n==='ip'){const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
     $('pass').placeholder=s.hasPass?'Saved. Leave empty to keep it':'';$('setErr').hidden=true}
+  sub=n;$('setList').hidden=!!n;$('setBack').hidden=!n;$('setTitle').textContent=SUBS[n]||'Settings';
+  for(const i in SUBS)$('sub-'+i).hidden=i!==n;
+  $('rowIp').textContent=(JSON.parse(Native.settings()).base||'Not set').replace('http://','');scrollTo(0,0);
+}
+document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>showSub(b.dataset.sub));
+$('setBack').onclick=()=>showSub('');
+function show(t){
+  if(t==='set')showSub('');
   tab=t;for(const i of['home','mapPage','set'])$(i).hidden=i!==t;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   scrollTo(0,0);draw();if(t==='mapPage'&&S.online)pullMap(true);
@@ -191,7 +213,7 @@ let tall={};addEventListener('resize',()=>{const w=innerWidth;tall[w]=Math.max(t
 $('save').onclick=()=>{if(!$('addr').value.trim()){$('setErr').textContent='Type the vacuum address first, for example 192.168.1.3';$('setErr').hidden=false;$('addr').focus();return}
   if(!Native.save($('addr').value,$('user').value,$('pass').value)){$('setErr').textContent='That address is not valid. Example: 192.168.1.3';$('setErr').hidden=false;return}
   loaded=false;S.online=false;M.img=null;M.raw='';M.last=0;$('st').textContent='Connecting…';$('sub').textContent='';showErr('');document.activeElement.blur();show('home');poll()};
-window.goBack=()=>{if(tab==='home')return false;show('home');return true};
+window.goBack=()=>{if(tab==='home')return false;if(tab==='set'&&sub&&hasBase()){showSub('');return true}show('home');return true};
 window.appVisible=v=>{visible=v;if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};
 /* ---- Map. Pixels are map cells; entity points are in cm, so they are divided by pixelSize. ---- */
 const M={img:null,ids:null,box:null,rooms:[],ents:[],px:5,z:1,ox:0,oy:0,last:0,busy:false,raw:''};
@@ -289,5 +311,5 @@ function tapMap(px,py){const v=view(),x=Math.floor((px-v.x)/v.k),y=Math.floor((p
  c.addEventListener('click',e=>{if(M.img)tapMap(...pt(e))});
  $('fit').onclick=()=>{M.z=1;M.ox=M.oy=0;paint()};
  addEventListener('resize',()=>paint());}
-hasBase()?(show('home'),poll()):show('set');
+hasBase()?(show('home'),poll()):(show('set'),showSub('ip'));
 </script></body></html>
