@@ -57,6 +57,7 @@ public class WatchService extends Service {
         super.onCreate();
         running = true;
         channels(this);
+        getSystemService(NotificationManager.class).cancel(ID_ALERT);       // news about an earlier clean
         startForeground(ID_LIVE, live("Watching the vacuum", "Starting…", false));
         wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "s5vacuum:watch");
         wake.setReferenceCounted(false);
