@@ -27,6 +27,9 @@ section{margin-bottom:26px}
 .head button{min-height:44px;border:0;background:none;color:var(--ac);padding:0 4px}
 label{display:block;margin:0 0 16px;color:var(--dim)}
 input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;user-select:text}
+.map{position:relative;margin:0 0 26px}
+#map{display:block;width:100%;border-radius:18px;background:#0b1114;border:1px solid var(--line);touch-action:pan-y}
+#fit{position:absolute;right:10px;top:10px;min-height:44px}
 #toast{position:fixed;left:16px;right:16px;bottom:20px;max-width:528px;margin:auto;background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:12px}
 </style></head><body>
 <main id="home">
@@ -35,6 +38,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  <p class="err" id="err" hidden></p>
  <button id="go" disabled>Clean everywhere</button>
  <div class="row"><button id="stop" disabled>Stop</button><button id="dock" disabled>Dock</button><button id="find" disabled>Find</button></div>
+ <div class="map" id="mapBox" hidden><canvas id="map" role="img" aria-label="Map of your home. The same rooms are listed below."></canvas><button id="fit" hidden>Fit</button></div>
  <section id="roomBox" hidden><div class="head"><h2>Rooms, cleaned in the order you tap</h2><button id="clear" hidden>Clear</button></div>
   <div class="rooms" id="rooms"></div></section>
  <section id="passBox" hidden><h2>Passes per room</h2><div class="chips" id="passes"></div></section>
@@ -44,7 +48,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
 <main id="set" hidden>
  <header><h1>Settings</h1><button id="closeSet">Back</button></header>
  <p style="color:var(--dim)">Your phone must be on the same Wi-Fi as the vacuum.</p>
- <label>Vacuum address<input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="192.168.1.3"></label>
+ <label>Vacuum address<input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="Type the address here"></label>
  <label>Username (only if you set one in Valetudo)<input id="user" autocapitalize="off" autocomplete="off"></label>
  <label>Password<input id="pass" type="password" autocomplete="off"></label>
  <p class="err" id="setErr" hidden></p>
@@ -75,6 +79,7 @@ function chips(box,list,now,label,pick){
 }
 function draw(){
   const on=S.online,n=S.sel.length;
+  paint();
   $('go').disabled=!on||busy;$('go').textContent=moving()?'Pause':canResume()?'Resume':n?`Clean ${n} room${n>1?'s':''}`:'Clean everywhere';
   for(const i of['stop','dock','find'])$(i).disabled=!on||busy;
   $('roomBox').hidden=!S.rooms.length;$('clear').hidden=!n;$('passBox').hidden=!n||S.maxPasses<2;
@@ -115,6 +120,7 @@ async function poll(){
     readState(await api('GET','/robot/state/attributes'));
     S.online=true;showErr(S.errText);$('st').textContent=NAMES[S.status]||cap(S.status);
     $('sub').textContent=S.bat==null?'':`Battery ${S.bat}%`+(S.batFlag==='charging'?', charging':'');
+    pullMap();
   }catch(e){S.online=false;loaded=false;$('st').textContent='Not connected';$('sub').textContent='';showErr(e.message)}
   polling=false;draw();if(visible&&$('set').hidden)timer=setTimeout(poll,S.online?3000:6000);
 }
@@ -136,11 +142,106 @@ $('find').onclick=()=>act('LocateCapability',{action:'locate'},()=>toast('Listen
 $('clear').onclick=()=>{S.sel=[];draw()};
 function openSet(){const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
   $('pass').placeholder=s.hasPass?'Saved. Leave empty to keep it':'';$('setErr').hidden=true;$('home').hidden=true;$('set').hidden=false;clearTimeout(timer)}
-function closeSet(){$('set').hidden=true;$('home').hidden=false;poll()}
+function closeSet(){$('set').hidden=true;$('home').hidden=false;draw();poll()}
 $('openSet').onclick=openSet;$('closeSet').onclick=closeSet;
-$('save').onclick=()=>{if(!Native.save($('addr').value,$('user').value,$('pass').value)){$('setErr').textContent='That address is not valid. Example: 192.168.1.3';$('setErr').hidden=false;return}
-  loaded=false;S.online=false;$('st').textContent='Connecting…';closeSet()};
+$('save').onclick=()=>{if(!$('addr').value.trim()){$('setErr').textContent='Type the vacuum address first, for example 192.168.1.3';$('setErr').hidden=false;$('addr').focus();return}
+  if(!Native.save($('addr').value,$('user').value,$('pass').value)){$('setErr').textContent='That address is not valid. Example: 192.168.1.3';$('setErr').hidden=false;return}
+  loaded=false;S.online=false;M.img=null;M.raw='';M.last=0;$('st').textContent='Connecting…';closeSet()};
 window.goBack=()=>{if($('set').hidden)return false;closeSet();return true};
-window.appVisible=v=>{visible=v;clearTimeout(timer);if(v&&$('set').hidden&&JSON.parse(Native.settings()).base)poll()};
+window.appVisible=v=>{visible=v;if(v)M.last=0;clearTimeout(timer);if(v&&$('set').hidden&&JSON.parse(Native.settings()).base)poll()};
+/* ---- Map. Pixels are map cells; entity points are in cm, so they are divided by pixelSize. ---- */
+const M={img:null,ids:null,box:null,rooms:[],ents:[],px:5,z:1,ox:0,oy:0,last:0,busy:false,raw:''};
+const TINT=['#2f5d78','#6b5a8c','#7a6636','#3f6e4f','#80504f','#4b6670'];
+async function pullMap(force){
+  if(M.busy||!force&&Date.now()-M.last<(moving()||S.status==='manual_control'?3500:20000))return;
+  M.busy=true;
+  try{const r=await raw('GET','/robot/state/map');M.last=Date.now();
+    if(r.code===200&&r.body!==M.raw){M.raw=r.body;readMap(JSON.parse(r.body));draw()}}
+  catch(e){console.log('map',e)}
+  M.busy=false;
+}
+function readMap(m){
+  const cells=(l,f)=>{const c=l.compressedPixels||[],p=l.pixels||[];
+    for(let i=0;i+2<c.length;i+=3)f(c[i],c[i+1],c[i+2]);
+    if(!c.length)for(let i=0;i+1<p.length;i+=2)f(p[i],p[i+1],1)};
+  let x0=1e9,y0=1e9,x1=-1,y1=-1;
+  for(const l of m.layers||[])cells(l,(x,y,n)=>{if(x<x0)x0=x;if(y<y0)y0=y;if(x+n>x1)x1=x+n;if(y+1>y1)y1=y+1});
+  if(x1<0){M.img=null;return}
+  const P=4;x0-=P;y0-=P;x1+=P;y1+=P;const w=x1-x0,h=y1-y0;
+  const rooms=[],ids=new Uint16Array(w*h),wall=[];
+  for(const l of m.layers){
+    if(l.type==='segment'){const d=l.metaData||{},k=rooms.length+1;let sx=0,sy=0,t=0;
+      cells(l,(x,y,n)=>{for(let i=0;i<n;i++)ids[(y-y0)*w+x-x0+i]=k;sx+=(x+n/2)*n;sy+=(y+.5)*n;t+=n});
+      if(!t)continue;
+      const q={id:String(d.segmentId),name:d.name,active:!!d.active,x:sx/t-x0,y:sy/t-y0};
+      /* An L-shaped room can have its centre outside itself: move the label to the nearest own cell. */
+      if(ids[Math.floor(q.y)*w+Math.floor(q.x)]!==k){let b=1e9,bx=q.x,by=q.y;cells(l,(x,y,n)=>{const c=x-x0+n/2,e=y-y0+.5,g=(c-q.x)**2+(e-q.y)**2;if(g<b){b=g;bx=c;by=e}});q.x=bx;q.y=by}
+      rooms.push(q)}
+    else if(l.type==='wall')cells(l,(x,y,n)=>wall.push(x-x0,y-y0,n));
+    else cells(l,(x,y,n)=>{for(let i=0;i<n;i++){const o=(y-y0)*w+x-x0+i;if(!ids[o])ids[o]=65535}});
+  }
+  if(!M.box||M.box.w!==w||M.box.h!==h){if(M.z===1)M.ox=M.oy=0}
+  Object.assign(M,{box:{x0,y0,w,h},rooms,ids,wall,px:m.pixelSize||5,ents:m.entities||[],img:document.createElement('canvas')});
+  M.img.width=w;M.img.height=h;M.key='';
+  if(rooms.length){S.rooms=rooms.map(q=>({id:q.id,name:q.name})).sort((a,b)=>a.id-b.id);S.sel=S.sel.filter(i=>rooms.some(q=>q.id===i))}
+}
+function tint(){
+  const key=S.sel.join();if(M.key===key)return;M.key=key;
+  const g=M.img.getContext('2d'),{w,h}=M.box,d=g.createImageData(w,h),rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
+  const col=M.rooms.map((q,i)=>rgb(S.sel.includes(q.id)?'#2bb3a3':TINT[i%TINT.length])),fl=rgb('#34434a'),wl=rgb('#cfdcdf');
+  const put=(o,c)=>{o*=4;d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=255};
+  for(let o=0;o<w*h;o++)if(M.ids[o])put(o,M.ids[o]===65535?fl:col[M.ids[o]-1]);
+  for(let i=0;i<M.wall.length;i+=3)for(let j=0;j<M.wall[i+2];j++)put(M.wall[i+1]*w+M.wall[i]+j,wl);
+  g.putImageData(d,0,0);
+}
+function view(){const c=$('map'),W=c.clientWidth,H=c.clientHeight,k=Math.min(W/M.box.w,H/M.box.h)*M.z;
+  const mx=Math.max(0,(M.box.w*k-W)/2),my=Math.max(0,(M.box.h*k-H)/2);
+  M.ox=Math.max(-mx,Math.min(mx,M.ox));M.oy=Math.max(-my,Math.min(my,M.oy));
+  return{W,H,k,x:(W-M.box.w*k)/2+M.ox,y:(H-M.box.h*k)/2+M.oy}}
+function paint(){
+  $('mapBox').hidden=!M.img;if(!M.img||$('home').hidden)return;
+  tint();
+  const c=$('map'),full=c.parentNode.clientWidth;c.style.height=Math.round(Math.max(200,Math.min(440,full*M.box.h/M.box.w)))+'px';
+  const v=view(),r=devicePixelRatio||1,g=c.getContext('2d');
+  c.width=Math.round(v.W*r);c.height=Math.round(v.H*r);g.setTransform(r,0,0,r,0,0);g.imageSmoothingEnabled=false;
+  g.drawImage(M.img,v.x,v.y,M.box.w*v.k,M.box.h*v.k);
+  const X=a=>(a/M.px-M.box.x0)*v.k+v.x,Y=a=>(a/M.px-M.box.y0)*v.k+v.y;
+  const trace=p=>{g.beginPath();for(let i=0;i+1<p.length;i+=2)g[i?'lineTo':'moveTo'](X(p[i]),Y(p[i+1]))};
+  g.lineJoin=g.lineCap='round';
+  for(const e of M.ents){const p=e.points||[];g.setLineDash([]);
+    if(e.type==='path'||e.type==='predicted_path'){trace(p);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=Math.max(1,v.k*.35);if(e.type!=='path')g.setLineDash([4,5]);g.stroke()}
+    else if(e.type==='virtual_wall'){trace(p);g.strokeStyle='#ff6f5e';g.lineWidth=3;g.stroke()}
+    else if(['active_zone','no_go_area','no_mop_area'].includes(e.type)){const [a,b]={active_zone:['#ffffff','rgba(255,255,255,.16)'],no_go_area:['#ff6f5e','rgba(255,111,94,.25)'],no_mop_area:['#7db4ff','rgba(125,180,255,.25)']}[e.type];
+      trace(p);g.closePath();g.fillStyle=b;g.fill();g.strokeStyle=a;g.lineWidth=2;g.stroke()}
+  }
+  g.setLineDash([]);g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;
+  for(const q of M.rooms){const n=S.sel.indexOf(q.id),x=q.x*v.k+v.x,y=q.y*v.k+v.y,t=(n>=0?(n+1)+'. ':'')+(q.name||q.id);
+    g.font=(n>=0||q.active?'700':'500')+' 12px system-ui,Roboto,sans-serif';g.strokeStyle='rgba(8,14,17,.85)';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)}
+  const dot=(e,rad,col)=>{g.beginPath();g.arc(X(e.points[0]),Y(e.points[1]),rad,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke()};
+  const ch=M.ents.find(e=>e.type==='charger_location'),go=M.ents.find(e=>e.type==='go_to_target'),ro=M.ents.find(e=>e.type==='robot_position');
+  if(ch)dot(ch,6,'#7fe08a');if(go)dot(go,6,'#ffd166');
+  if(ro){const rad=Math.max(8,v.k*17.5/M.px);dot(ro,rad,'#fff');const a=ro.metaData&&ro.metaData.angle;
+    if(a!=null){const t=a*Math.PI/180;g.beginPath();g.moveTo(X(ro.points[0]),Y(ro.points[1]));g.lineTo(X(ro.points[0])+Math.sin(t)*rad,Y(ro.points[1])-Math.cos(t)*rad);g.strokeStyle='#10181c';g.lineWidth=3;g.stroke()}}
+  $('fit').hidden=M.z===1;c.style.touchAction=M.z>1?'none':'pan-y';
+}
+function tapMap(px,py){const v=view(),x=Math.floor((px-v.x)/v.k),y=Math.floor((py-v.y)/v.k);
+  if(x<0||y<0||x>=M.box.w||y>=M.box.h)return;
+  const q=M.rooms[M.ids[y*M.box.w+x]-1];if(!q)return;const k=S.sel.indexOf(q.id);k>=0?S.sel.splice(k,1):S.sel.push(q.id);draw()}
+{const c=$('map');let g=null;
+ const pt=t=>{const b=c.getBoundingClientRect();return[t.clientX-b.left,t.clientY-b.top]};
+ const start=e=>{const a=[...e.targetTouches].map(pt);if(a.length===2)g={two:1,d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),z:M.z,mx:(a[0][0]+a[1][0])/2,my:(a[0][1]+a[1][1])/2,ox:M.ox,oy:M.oy,moved:1};
+   else if(a.length===1)g={x:a[0][0],y:a[0][1],ox:M.ox,oy:M.oy,moved:g&&g.two&&e.type!=='touchstart'?1:0};else g=null};
+ c.addEventListener('touchstart',start,{passive:true});
+ c.addEventListener('touchmove',e=>{if(!g||!M.img)return;const a=[...e.targetTouches].map(pt);
+   if(g.two&&a.length===2){e.preventDefault();M.z=Math.max(1,Math.min(6,g.z*Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])/g.d));
+     const f=M.z/g.z,nx=(a[0][0]+a[1][0])/2,ny=(a[0][1]+a[1][1])/2,cx=c.clientWidth/2,cy=c.clientHeight/2;
+     M.ox=(nx-cx)-(g.mx-cx-g.ox)*f;M.oy=(ny-cy)-(g.my-cy-g.oy)*f;paint()}
+   else if(!g.two&&a.length===1){const dx=a[0][0]-g.x,dy=a[0][1]-g.y;if(Math.hypot(dx,dy)>8)g.moved=1;
+     if(M.z>1&&g.moved){e.preventDefault();M.ox=g.ox+dx;M.oy=g.oy+dy;paint()}}},{passive:false});
+ c.addEventListener('touchend',e=>{if(g&&!g.two&&!g.moved&&!e.targetTouches.length&&M.img){e.preventDefault();tapMap(g.x,g.y);g=null}else start(e)});
+ c.addEventListener('touchcancel',()=>g=null);
+ c.addEventListener('click',e=>{if(M.img)tapMap(...pt(e))});
+ $('fit').onclick=()=>{M.z=1;M.ox=M.oy=0;paint()};
+ addEventListener('resize',()=>paint());}
 draw();JSON.parse(Native.settings()).base?poll():openSet();
 </script></body></html>
