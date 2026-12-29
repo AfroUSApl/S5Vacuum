@@ -1,5 +1,12 @@
 # Changes
 
+## 0.6 (code 6)
+
+- Fixed: rooms did not show on the map until one was selected
+- Map modes: Rooms, Zones and Go to
+- Zones: add, move and resize up to 5 cleaning zones
+- Go to: drop a pin, then send the vacuum there or clean that spot
+
 ## 0.5 (code 5)
 
 - The app finds new versions on GitHub by itself and can install them

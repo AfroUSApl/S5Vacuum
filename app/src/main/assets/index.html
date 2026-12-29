@@ -15,6 +15,11 @@ nav button[aria-current=page]{color:var(--ac);font-weight:650}
 .typing nav{display:none}
 #mapPage{height:100vh;height:100dvh;max-width:900px;padding-bottom:80px;display:flex;flex-direction:column;gap:10px}
 .mapHead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.mapHead b{font-size:22px}.mapHead span{color:var(--dim)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#151f24;border:1px solid var(--line);border-radius:14px;padding:3px}
+.seg button{border:0;background:none;color:var(--dim);border-radius:11px;min-height:44px;padding:4px}
+.seg button[aria-pressed=true]{background:#17433f;color:var(--tx);font-weight:650}
+.tools{display:flex;gap:8px;align-items:center;min-height:48px}.tools span{flex:1;color:var(--dim);font-size:14px}
+.tools button{padding:8px 12px;white-space:nowrap}#zAdd{flex:1}
 .mapBar{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 .main{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:650}
 .list{background:#151f24;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:8px}
@@ -69,8 +74,10 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
 </main>
 <main id="mapPage" hidden>
  <div class="mapHead"><b id="st2"></b><span id="sub2"></span></div>
+ <div class="seg" role="group" aria-label="Map mode"><button data-mode="rooms">Rooms</button><button data-mode="zones">Zones</button><button data-mode="goto">Go to</button></div>
  <p id="noMap" style="color:var(--dim);margin:0"></p>
  <div class="map" id="mapBox"><canvas id="map" role="img" aria-label="Map of your home. The same rooms are listed on the Home screen."></canvas><button id="fit" hidden>Fit</button></div>
+ <div class="tools"><button id="zAdd"></button><span id="hint"></span><button id="mPass"></button><button id="mClear">Clear</button></div>
  <div class="mapBar"><button id="go2" class="main" disabled></button><button id="dock2" disabled>Dock</button></div>
 </main>
 <main id="set" hidden>
@@ -124,12 +131,45 @@ function chips(box,list,now,label,pick){
   box.replaceChildren(...list.map(v=>{const b=document.createElement('button');b.textContent=label(v);
     b.setAttribute('aria-pressed',v===now);b.disabled=!S.online;b.onclick=()=>pick(v);return b}));
 }
+/* Map modes. Zones and the pin are kept in cm, the same units Valetudo uses. */
+let mode='rooms';
+const Z={list:[],pin:null,max:5,passes:1,maxPasses:1};
+const SPOT=150,picked=m=>m==='rooms'?S.sel.length:m==='zones'?Z.list.length:Z.pin?1:0;
+const many=(n,w)=>`${n} ${w}${n>1?'s':''}`;
+function mainText(m){const n=picked(m);
+  if(moving())return'Pause';
+  if(n)return m==='rooms'?'Clean '+many(n,'room'):m==='zones'?'Clean '+many(n,'zone'):'Go there';
+  if(canResume())return'Resume';
+  return m==='rooms'?'Clean everywhere':m==='zones'?'Clean zones':'Go there'}
+function mainAct(m){const n=picked(m);
+  if(moving())return basic('pause');
+  if(!n)return basic('start');
+  if(m==='rooms'){const b={action:'start_segment_action',segment_ids:[...S.sel],iterations:S.passes};if(S.order)b.customOrder=true;
+    return act('MapSegmentationCapability',b,()=>{S.sel=[];S.passes=1})}
+  if(m==='zones')return cleanZones(Z.list,Z.passes,()=>{Z.list=[];Z.passes=1});
+  act('GoToLocationCapability',{action:'goto',coordinates:{x:Math.round(Z.pin.x),y:Math.round(Z.pin.y)}},()=>{Z.pin=null})}
+function cleanZones(l,passes,done){const p=(x,y)=>({x:Math.round(x),y:Math.round(y)});
+  act('ZoneCleaningCapability',{action:'clean',zones:l.map(z=>({points:{pA:p(z.x0,z.y0),pB:p(z.x1,z.y0),pC:p(z.x1,z.y1),pD:p(z.x0,z.y1)}})),iterations:passes},done)}
+const square=(x,y)=>({x0:x-SPOT/2,y0:y-SPOT/2,x1:x+SPOT/2,y1:y+SPOT/2});
+function drawTools(){
+  const has=c=>!S.caps.length||S.caps.includes(c),ok={rooms:has('MapSegmentationCapability'),zones:has('ZoneCleaningCapability'),goto:has('GoToLocationCapability')};
+  document.querySelectorAll('[data-mode]').forEach(b=>{b.hidden=!ok[b.dataset.mode];b.setAttribute('aria-pressed',b.dataset.mode===mode)});
+  const n=picked(mode),ps=mode==='zones'?Z:S,off=!S.online||busy;
+  $('zAdd').hidden=mode!=='zones';$('zAdd').textContent=`+ Add zone (${Z.list.length}/${Z.max})`;$('zAdd').disabled=!M.img||Z.list.length>=Z.max;
+  $('hint').hidden=mode==='zones';$('hint').textContent=mode==='rooms'?(n?'':'Tap the rooms you want to clean'):n?'Go there, or clean the 1.5 × 1.5 m square':'Tap the map to drop a pin';
+  $('mPass').hidden=mode==='goto'||!n||ps.maxPasses<2;$('mPass').textContent=ps.passes+(ps.passes>1?' passes':' pass');
+  $('mClear').hidden=!n;
+  const spot=mode==='goto'&&n&&!moving();
+  $('go2').textContent=mainText(mode);$('go2').disabled=off||!n&&mode!=='rooms'&&!moving()&&!canResume();
+  $('dock2').textContent=spot?'Clean spot':'Dock';$('dock2').disabled=off||spot&&!ok.zones;
+}
 function draw(){
+  drawTools();
   $('rowUp').textContent=$('upState').textContent=Native.updateState();$('auto').setAttribute('aria-checked',Native.autoUpdate());
   $('st2').textContent=$('st').textContent;$('sub2').textContent=$('sub').textContent;$('abModel').textContent=S.online&&S.model||'Not connected';$('abVal').textContent=S.online&&S.val||'Not connected';
   const on=S.online,n=S.sel.length;
   paint();
-  $('go').disabled=$('go2').disabled=$('dock2').disabled=!on||busy;$('go').textContent=$('go2').textContent=moving()?'Pause':canResume()?'Resume':n?`Clean ${n} room${n>1?'s':''}`:'Clean everywhere';
+  $('go').disabled=!on||busy;$('go').textContent=mainText('rooms');
   for(const i of['stop','dock','find'])$(i).disabled=!on||busy;
   $('roomBox').hidden=!S.rooms.length;$('clear').hidden=!n;$('passBox').hidden=!n||S.maxPasses<2;
   $('rooms').replaceChildren(...S.rooms.map(r=>{const b=document.createElement('button'),k=S.sel.indexOf(r.id);
@@ -156,7 +196,8 @@ async function load(){
   S.caps=await api('GET','/robot/capabilities');
   const has=c=>S.caps.includes(c),get=async(c,p)=>{if(!has(c))return null;try{return await api('GET',CAP+c+p)}catch(e){if(e.code===0||e.code===401)throw e;return null}};
   const [r,p,f,w]=await Promise.all([get('MapSegmentationCapability',''),get('MapSegmentationCapability','/properties'),
-    get('FanSpeedControlCapability','/presets'),get('WaterUsageControlCapability','/presets')]);
+    get('FanSpeedControlCapability','/presets'),get('WaterUsageControlCapability','/presets')]),zp=await get('ZoneCleaningCapability','/properties');
+  Z.max=zp&&zp.zoneCount&&zp.zoneCount.max||5;Z.maxPasses=Math.min(3,zp&&zp.iterationCount&&zp.iterationCount.max||1);Z.passes=Math.min(Z.passes,Z.maxPasses);
   S.rooms=r||[];S.sel=S.sel.filter(i=>S.rooms.some(x=>x.id===i));
   S.maxPasses=Math.min(3,p&&p.iterationCount&&p.iterationCount.max||1);S.passes=Math.min(S.passes,S.maxPasses);S.order=!!(p&&p.customOrderSupport);
   $('roomBox').querySelector('h2').textContent=S.order?'Rooms, cleaned in the order you tap':'Rooms';
@@ -182,13 +223,14 @@ async function act(path,body,done){
   busy=false;draw();setTimeout(poll,600);
 }
 const basic=a=>act('BasicControlCapability',{action:a});
-$('go').onclick=$('go2').onclick=()=>{
-  if(moving())return basic('pause');
-  if(canResume()||!S.sel.length)return basic('start');
-  const b={action:'start_segment_action',segment_ids:[...S.sel],iterations:S.passes};if(S.order)b.customOrder=true;
-  act('MapSegmentationCapability',b,()=>{S.sel=[];S.passes=1});
-};
-$('stop').onclick=()=>basic('stop');$('dock').onclick=$('dock2').onclick=()=>basic('home');
+$('go').onclick=()=>mainAct('rooms');$('go2').onclick=()=>mainAct(mode);
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;draw()});
+$('mClear').onclick=()=>{if(mode==='rooms')S.sel=[];else if(mode==='zones')Z.list=[];else Z.pin=null;draw()};
+$('mPass').onclick=()=>{const p=mode==='zones'?Z:S;p.passes=p.passes%p.maxPasses+1;draw()};
+$('zAdd').onclick=()=>{ /* in the middle of what is on screen, a little lower for each further zone */
+  const v=view(),n=Z.list.length*40,x=((v.W/2-v.x)/v.k+M.box.x0)*M.px+n,y=((v.H/2-v.y)/v.k+M.box.y0)*M.px+n;Z.list.push(square(x,y));draw()};
+$('stop').onclick=()=>basic('stop');$('dock').onclick=()=>basic('home');
+$('dock2').onclick=()=>mode==='goto'&&Z.pin&&!moving()?cleanZones([square(Z.pin.x,Z.pin.y)],1,()=>{Z.pin=null}):basic('home');
 $('find').onclick=()=>act('LocateCapability',{action:'locate'},()=>toast('Listen for the vacuum'));
 $('clear').onclick=()=>{S.sel=[];draw()};
 const hasBase=()=>!!JSON.parse(Native.settings()).base;
@@ -220,7 +262,7 @@ let tall={};addEventListener('resize',()=>{const w=innerWidth;tall[w]=Math.max(t
   document.body.classList.toggle('typing',document.activeElement.tagName==='INPUT'&&innerHeight<tall[w]*.8)});tall[innerWidth]=innerHeight;
 $('save').onclick=()=>{if(!$('addr').value.trim()){$('setErr').textContent='Type the vacuum address first, for example 192.168.1.50';$('setErr').hidden=false;$('addr').focus();return}
   if(!Native.save($('addr').value,$('user').value,$('pass').value)){$('setErr').textContent='That address is not valid. Example: 192.168.1.50';$('setErr').hidden=false;return}
-  loaded=false;S.online=false;M.img=null;M.raw='';M.last=0;$('st').textContent='Connecting…';$('sub').textContent='';showErr('');document.activeElement.blur();show('home');poll()};
+  loaded=false;S.online=false;M.img=null;M.raw='';M.last=0;Z.list=[];Z.pin=null;S.sel=[];$('st').textContent='Connecting…';$('sub').textContent='';showErr('');document.activeElement.blur();show('home');poll()};
 window.goBack=()=>{if(tab==='home')return false;if(tab==='set'&&sub&&hasBase()){showSub('');return true}show('home');return true};
 window.appVisible=v=>{visible=v;if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};
 /* ---- Map. Pixels are map cells; entity points are in cm, so they are divided by pixelSize. ---- */
@@ -256,13 +298,13 @@ function readMap(m){
   }
   if(!M.box||M.box.w!==w||M.box.h!==h){if(M.z===1)M.ox=M.oy=0}
   Object.assign(M,{box:{x0,y0,w,h},rooms,ids,wall,px:m.pixelSize||5,ents:m.entities||[],img:document.createElement('canvas')});
-  M.img.width=w;M.img.height=h;M.key='';
+  M.img.width=w;M.img.height=h;M.key=null;
   if(rooms.length){S.rooms=rooms.map(q=>({id:q.id,name:q.name})).sort((a,b)=>a.id-b.id);S.sel=S.sel.filter(i=>rooms.some(q=>q.id===i))}
 }
 function tint(){
-  const key=S.sel.join();if(M.key===key)return;M.key=key;
+  const sel=mode==='rooms'?S.sel:[],key=sel.join();if(M.key===key)return;M.key=key;
   const g=M.img.getContext('2d'),{w,h}=M.box,d=g.createImageData(w,h),rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
-  const col=M.rooms.map((q,i)=>rgb(S.sel.includes(q.id)?'#2bb3a3':TINT[i%TINT.length])),fl=rgb('#34434a'),wl=rgb('#cfdcdf');
+  const col=M.rooms.map((q,i)=>rgb(sel.includes(q.id)?'#2bb3a3':TINT[i%TINT.length])),fl=rgb('#34434a'),wl=rgb('#cfdcdf');
   const put=(o,c)=>{o*=4;d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=255};
   for(let o=0;o<w*h;o++)if(M.ids[o])put(o,M.ids[o]===65535?fl:col[M.ids[o]-1]);
   for(let i=0;i<M.wall.length;i+=3)for(let j=0;j<M.wall[i+2];j++)put(M.wall[i+1]*w+M.wall[i]+j,wl);
@@ -287,34 +329,59 @@ function paint(){
   for(const e of M.ents){const p=e.points||[];g.setLineDash([]);
     if(e.type==='path'||e.type==='predicted_path'){trace(p);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=Math.max(1,v.k*.35);if(e.type!=='path')g.setLineDash([4,5]);g.stroke()}
     else if(e.type==='virtual_wall'){trace(p);g.strokeStyle='#ff6f5e';g.lineWidth=3;g.stroke()}
-    else if(['active_zone','no_go_area','no_mop_area'].includes(e.type)){const [a,b]={active_zone:['#ffffff','rgba(255,255,255,.16)'],no_go_area:['#ff6f5e','rgba(255,111,94,.25)'],no_mop_area:['#7db4ff','rgba(125,180,255,.25)']}[e.type];
+    else if(['active_zone','no_go_area','no_mop_area'].includes(e.type)){const [a,b]={active_zone:['#ffffff','rgba(255,255,255,.16)'],no_go_area:['#ff6f5e','rgba(255,111,94,.25)'],no_mop_area:['#7db4ff','rgba(125,180,255,.12)']}[e.type];
       trace(p);g.closePath();g.fillStyle=b;g.fill();g.strokeStyle=a;g.lineWidth=2;g.stroke()}
   }
   g.setLineDash([]);g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;
-  for(const q of M.rooms){const n=S.sel.indexOf(q.id),x=q.x*v.k+v.x,y=q.y*v.k+v.y,t=(n>=0?(n+1)+'. ':'')+(q.name||q.id);
+  for(const q of M.rooms){const n=mode==='rooms'?S.sel.indexOf(q.id):-1,x=q.x*v.k+v.x,y=q.y*v.k+v.y,t=(n>=0?(n+1)+'. ':'')+(q.name||q.id);
     g.font=(n>=0||q.active?'700':'500')+' 12px system-ui,Roboto,sans-serif';g.strokeStyle='rgba(8,14,17,.85)';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)}
   const dot=(e,rad,col)=>{g.beginPath();g.arc(X(e.points[0]),Y(e.points[1]),rad,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke()};
   const ch=M.ents.find(e=>e.type==='charger_location'),go=M.ents.find(e=>e.type==='go_to_target'),ro=M.ents.find(e=>e.type==='robot_position');
   if(ch)dot(ch,6,'#7fe08a');if(go)dot(go,6,'#ffd166');
   if(ro){const rad=Math.max(8,v.k*17.5/M.px);dot(ro,rad,'#fff');const a=ro.metaData&&ro.metaData.angle;
     if(a!=null){const t=a*Math.PI/180;g.beginPath();g.moveTo(X(ro.points[0]),Y(ro.points[1]));g.lineTo(X(ro.points[0])+Math.sin(t)*rad,Y(ro.points[1])-Math.cos(t)*rad);g.strokeStyle='#10181c';g.lineWidth=3;g.stroke()}}
+  g.lineWidth=2;
+  const box=z=>{const x=X(z.x0),y=Y(z.y0),w=X(z.x1)-x,h=Y(z.y1)-y;g.fillStyle='rgba(43,179,163,.3)';g.fillRect(x,y,w,h);g.setLineDash([7,5]);g.strokeStyle='#fff';g.strokeRect(x,y,w,h);g.setLineDash([])};
+  const knob=([x,y],col,sign)=>{g.beginPath();g.arc(x,y,12,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke();g.beginPath();
+    for(const[a,b,c,d]of sign){g.moveTo(x+a,y+b);g.lineTo(x+c,y+d)}g.stroke()};
+  if(mode==='zones')for(const z of Z.list){box(z);const t=((z.x1-z.x0)/100).toFixed(1)+' × '+((z.y1-z.y0)/100).toFixed(1)+' m',k=knobs(z,v);
+    g.font='700 12px system-ui,Roboto,sans-serif';g.lineWidth=3;g.strokeStyle='rgba(8,14,17,.85)';const tx=(X(z.x0)+X(z.x1))/2,ty=Y(z.y0)-12;g.strokeText(t,tx+10,ty);g.fillStyle='#fff';g.fillText(t,tx+10,ty);
+    knob(k.del,'#ff8a7a',[[-4,-4,4,4],[4,-4,-4,4]]);knob(k.size,'#fff',[[-4,-4,4,4],[4,4,4,-1],[4,4,-1,4]])}
+  if(mode==='goto'&&Z.pin){box(square(Z.pin.x,Z.pin.y));const x=X(Z.pin.x),y=Y(Z.pin.y);g.beginPath();g.arc(x,y-20,9,Math.PI*.85,Math.PI*2.15);g.lineTo(x,y);g.closePath();g.fillStyle='#ffd166';g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke();g.beginPath();g.arc(x,y-20,3,0,7);g.fillStyle='#10181c';g.fill()}
   $('fit').hidden=M.z===1;
 }
-function tapMap(px,py){const v=view(),x=Math.floor((px-v.x)/v.k),y=Math.floor((py-v.y)/v.k);
-  if(x<0||y<0||x>=M.box.w||y>=M.box.h)return;
-  const q=M.rooms[M.ids[y*M.box.w+x]-1];if(!q)return;const k=S.sel.indexOf(q.id);k>=0?S.sel.splice(k,1):S.sel.push(q.id);draw()}
+/* Screen positions of a zone's delete and resize handles, just outside its corners. */
+function knobs(z,v){const X=a=>(a/M.px-M.box.x0)*v.k+v.x,Y=a=>(a/M.px-M.box.y0)*v.k+v.y;return{del:[X(z.x0)-7,Y(z.y0)-7],size:[X(z.x1)+7,Y(z.y1)+7]}}
+function hitZone(px,py){if(mode!=='zones')return null;const v=view();let best=null,bd=24;
+  Z.list.forEach((z,i)=>{const k=knobs(z,v);for(const part of['del','size']){const d=Math.hypot(px-k[part][0],py-k[part][1]);if(d<bd){bd=d;best={i,part}}}});
+  const cx=((px-v.x)/v.k+M.box.x0)*M.px,cy=((py-v.y)/v.k+M.box.y0)*M.px;
+  for(let i=Z.list.length-1;i>=0;i--){const z=Z.list[i];if(cx>=z.x0&&cx<=z.x1&&cy>=z.y0&&cy<=z.y1){if(!best||bd>14)best={i,part:'move'};break}}
+  if(best)best.from={...Z.list[best.i]};return best}
+function dragZone(h,dx,dy){const u=M.px/view().k,z=Z.list[h.i],f=h.from,MIN=50;if(!z)return;dx*=u;dy*=u;
+  if(h.part==='size'){z.x1=Math.max(f.x0+MIN,f.x1+dx);z.y1=Math.max(f.y0+MIN,f.y1+dy)}
+  else{const lo=(a,o)=>(a+o)*M.px,cx=(f.x0+f.x1)/2,cy=(f.y0+f.y1)/2; /* keep the centre on the map */
+    dx=Math.max(lo(M.box.x0,0)-cx,Math.min(lo(M.box.x0,M.box.w)-cx,dx));dy=Math.max(lo(M.box.y0,0)-cy,Math.min(lo(M.box.y0,M.box.h)-cy,dy));
+    z.x0=f.x0+dx;z.x1=f.x1+dx;z.y0=f.y0+dy;z.y1=f.y1+dy}
+  paint()}
+function tapMap(px,py){const v=view(),fx=(px-v.x)/v.k,fy=(py-v.y)/v.k,x=Math.floor(fx),y=Math.floor(fy),{w,h}=M.box;
+  /* The cell under the finger, or the closest one within 3 cells: walls and furniture leave small holes. */
+  let id=0,bd=99;for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++){const X=x+a,Y=y+b;if(X<0||Y<0||X>=w||Y>=h)continue;const q=M.ids[Y*w+X],d=a*a+b*b;if(q&&d<bd&&(mode!=='rooms'||q!==65535)){bd=d;id=q}}
+  if(mode==='goto'){if(!id)return toast('Tap inside a room');Z.pin={x:(fx+M.box.x0)*M.px,y:(fy+M.box.y0)*M.px};return draw()}
+  if(mode!=='rooms')return;
+  const q=M.rooms[id-1];if(!q)return;const k=S.sel.indexOf(q.id);k>=0?S.sel.splice(k,1):S.sel.push(q.id);draw()}
 {const c=$('map');let g=null;
  const pt=t=>{const b=c.getBoundingClientRect();return[t.clientX-b.left,t.clientY-b.top]};
  const start=e=>{const a=[...e.targetTouches].map(pt);if(a.length===2)g={two:1,d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),z:M.z,mx:(a[0][0]+a[1][0])/2,my:(a[0][1]+a[1][1])/2,ox:M.ox,oy:M.oy,moved:1};
-   else if(a.length===1)g={x:a[0][0],y:a[0][1],ox:M.ox,oy:M.oy,moved:g&&g.two&&e.type!=='touchstart'?1:0};else g=null};
+   else if(a.length===1)g={x:a[0][0],y:a[0][1],ox:M.ox,oy:M.oy,moved:g&&g.two&&e.type!=='touchstart'?1:0,zone:M.img&&e.type==='touchstart'?hitZone(a[0][0],a[0][1]):null};else g=null};
  c.addEventListener('touchstart',start,{passive:true});
  c.addEventListener('touchmove',e=>{if(!g||!M.img)return;const a=[...e.targetTouches].map(pt);
    if(g.two&&a.length===2){e.preventDefault();M.z=Math.max(1,Math.min(6,g.z*Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])/g.d));
      const f=M.z/g.z,nx=(a[0][0]+a[1][0])/2,ny=(a[0][1]+a[1][1])/2,cx=c.clientWidth/2,cy=c.clientHeight/2;
      M.ox=(nx-cx)-(g.mx-cx-g.ox)*f;M.oy=(ny-cy)-(g.my-cy-g.oy)*f;paint()}
    else if(!g.two&&a.length===1){const dx=a[0][0]-g.x,dy=a[0][1]-g.y;if(Math.hypot(dx,dy)>8)g.moved=1;
-     if(M.z>1&&g.moved){e.preventDefault();M.ox=g.ox+dx;M.oy=g.oy+dy;paint()}}},{passive:false});
- c.addEventListener('touchend',e=>{if(g&&!g.two&&!g.moved&&!e.targetTouches.length&&M.img){e.preventDefault();tapMap(g.x,g.y);g=null}else start(e)});
+     if(g.zone&&g.zone.part!=='del'){e.preventDefault();if(g.moved)dragZone(g.zone,dx,dy)}
+     else if(M.z>1&&g.moved){e.preventDefault();M.ox=g.ox+dx;M.oy=g.oy+dy;paint()}}},{passive:false});
+ c.addEventListener('touchend',e=>{if(g&&!g.two&&!g.moved&&!e.targetTouches.length&&M.img){e.preventDefault();if(g.zone){if(g.zone.part==='del'){Z.list.splice(g.zone.i,1);draw()}}else tapMap(g.x,g.y);g=null}else start(e)});
  c.addEventListener('touchcancel',()=>g=null);
  c.addEventListener('click',e=>{if(M.img)tapMap(...pt(e))});
  $('fit').onclick=()=>{M.z=1;M.ox=M.oy=0;paint()};
