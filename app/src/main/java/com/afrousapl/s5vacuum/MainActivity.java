@@ -26,13 +26,13 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         prefs = getSharedPreferences("robot", MODE_PRIVATE);
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#10181C"));
         web.getSettings().setJavaScriptEnabled(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
         });
         web.addJavascriptInterface(new Bridge(), "Native");
         setContentView(web);
+        bars();
         web.loadUrl("file:///android_asset/index.html");
         Updater.whatsNew(this);
     }
@@ -71,6 +71,22 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Colours of the window and the system bars, matching the page. */
+    private void bars() {
+        String t = App.prefs(this).getString("theme", "auto");
+        boolean dark = t.equals("dark") || !t.equals("light") && Ui.dark(this);
+        int bg = Color.parseColor(dark ? "#10181C" : "#F2F5F6"), nav = Color.parseColor(dark ? "#151F24" : "#FFFFFF");
+        web.setBackgroundColor(bg);
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(nav);
+        getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        bars();
+        js("window.applyTheme&&applyTheme()");
+    }
+
     private void askNotifications() {
         if (android.os.Build.VERSION.SDK_INT >= 33 && !App.prefs(this).getBoolean("note_asked", false)
                 || android.os.Build.VERSION.SDK_INT >= 33 && shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS")) {
@@ -98,6 +114,14 @@ public class MainActivity extends Activity {
                 Api.Result r = Api.call(base, user, pass, method, path, body);
                 runOnUiThread(() -> js("onReply(" + id + "," + r.code + "," + JSONObject.quote(r.body) + ")"));
             });
+        }
+
+        @JavascriptInterface public String theme() { return App.prefs(MainActivity.this).getString("theme", "auto"); }
+        @JavascriptInterface public boolean night() { return Ui.dark(MainActivity.this); }
+        @JavascriptInterface public void setTheme(String t) {
+            if (!t.matches("auto|light|dark")) return;
+            App.prefs(MainActivity.this).edit().putString("theme", t).apply();
+            runOnUiThread(() -> bars());
         }
 
         /** Quarter turns of the map, clockwise. */

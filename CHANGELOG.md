@@ -1,5 +1,10 @@
 # Changes
 
+## 0.14 (code 14)
+
+- Light and dark theme, or the same as the phone: Settings > Theme
+- Settings > Robot IP shows the robot's name from Valetudo, and you can change it there
+
 ## 0.13 (code 13)
 
 - Map: a button turns the map, so a wide home can fill a tall screen. The app remembers it

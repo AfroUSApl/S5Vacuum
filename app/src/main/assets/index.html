@@ -3,59 +3,60 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>S5 Vacuum</title>
 <style>
-:root{--bg:#10181c;--card:#1a262b;--line:#314047;--tx:#e8f1f2;--dim:#9fb2b8;--ac:#2bb3a3;--on:#06201d;--bad:#ff9a8b}
+:root{--bg:#10181c;--panel:#151f24;--card:#1a262b;--line:#314047;--track:#314047;--tx:#e8f1f2;--dim:#9fb2b8;--ac:#2bb3a3;--on:#06201d;--sel:#17433f;--bad:#ff9a8b;--warn:#ffd166;--mapbg:#0b1114;--press:1.3;color-scheme:dark}
+:root.light{--bg:#f2f5f6;--panel:#ffffff;--card:#eaf0f1;--line:#d3dcdf;--track:#94a5ab;--tx:#14232a;--dim:#53666e;--ac:#0b7a6e;--on:#ffffff;--sel:#cdebe7;--bad:#b3261e;--warn:#8a5a00;--mapbg:#ffffff;--press:.94;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,Roboto,sans-serif;user-select:none}
 main{max-width:560px;margin:auto;padding:16px 16px 96px}
-nav{position:fixed;left:0;right:0;bottom:0;height:68px;background:#151f24;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:2}
+nav{position:fixed;left:0;right:0;bottom:0;height:68px;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:2}
 nav button{flex:1;max-width:186px;border:0;background:none;border-radius:0;color:var(--dim);font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-current=page]{color:var(--ac);font-weight:650}
 .typing nav{display:none}
 #mapPage{height:100vh;height:100dvh;max-width:900px;padding-bottom:80px;display:flex;flex-direction:column;gap:10px}
 .mapHead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.mapHead b{font-size:22px}.mapHead span{color:var(--dim)}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#151f24;border:1px solid var(--line);border-radius:14px;padding:3px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:3px}
 .seg button{border:0;background:none;color:var(--dim);border-radius:11px;min-height:44px;padding:4px}
-.seg button[aria-pressed=true]{background:#17433f;color:var(--tx);font-weight:650}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--tx);font-weight:650}
 .tools{display:flex;gap:8px;align-items:center;min-height:48px}.tools span{flex:1;color:var(--dim);font-size:14px}
 .tools button{padding:8px 12px;white-space:nowrap}#zAdd{flex:1}
 .mapBar{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 .main{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:650}
-.list{background:#151f24;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:8px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:8px}
 .list button{width:100%;min-height:72px;border:0;border-radius:0;background:none;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 16px}
 .list button+button{border-top:1px solid var(--line)}
 .list button>span{flex:1;min-width:0}.list b{display:block;font-weight:600;font-size:17px}.list small{display:block;color:var(--dim);font-size:14px;overflow-wrap:anywhere}
 .list svg,.back svg{width:22px;height:22px;fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .back{border:0;background:none;width:48px;padding:0;margin-left:-12px;display:flex;align-items:center;justify-content:center}.back svg{stroke:var(--tx)}
 .tog{display:flex;align-items:center;text-align:left;margin:16px 0 8px;border:0;background:none;padding:8px 0}.tog span{flex:1}.tog small{display:block;color:var(--dim);font-size:14px}
-.tog i{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none}.tog i:after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--tx)}
+.tog i{width:50px;height:30px;border-radius:15px;background:var(--track);position:relative;flex:none}.tog i:after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff}
 .tog[aria-checked=true] i{background:var(--ac)}.tog[aria-checked=true] i:after{left:24px}
 #valLog{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;background:var(--card);border-radius:12px;padding:12px;margin:0 0 14px;font-size:14px}
 .part{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.part h2{margin:0}.part small{color:var(--dim);font-size:14px}.part>b{font-size:20px;text-align:right}
 .part .bar{grid-column:1/3;height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0}.part .bar i{display:block;height:100%;border-radius:5px;background:var(--ac)}
-.part.low .bar i{background:#ffd166}.part.low>b{color:#ffd166}.part.due .bar i{background:var(--bad)}.part.due>b{color:var(--bad)}
+.part.low .bar i{background:var(--warn)}.part.low>b{color:var(--warn)}.part.due .bar i{background:var(--bad)}.part.due>b{color:var(--bad)}
 .part .ask{grid-column:1/3;display:flex;gap:8px;align-items:center;margin-top:4px}.part .ask span{flex:1;font-size:14px}.part .ask .main{width:auto}
 #sub-stats dl{font-size:17px}#sub-stats dd{font-weight:650}
-.opt{display:flex;gap:12px;align-items:center}.opt div{flex:1}.opt b{font-weight:400;display:block}.opt small{color:var(--dim);font-size:14px}.opt+.tog{background:#151f24;border:1px solid var(--line)}
-#drOn{background:#151f24;border:1px solid var(--line)}.tog:disabled{opacity:.6}
+.opt{display:flex;gap:12px;align-items:center}.opt div{flex:1}.opt b{font-weight:400;display:block}.opt small{color:var(--dim);font-size:14px}.opt+.tog{background:var(--panel);border:1px solid var(--line)}
+#drOn{background:var(--panel);border:1px solid var(--line)}.tog:disabled{opacity:.6}
 #drArea{display:flex;align-items:center;justify-content:center;height:272px;user-select:none}#sub-drive h2{margin:0 0 8px}
-#stick{width:232px;height:232px;border-radius:50%;background:#151f24;border:2px solid var(--line);position:relative;touch-action:none}
-#stick i{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px;border-radius:50%;background:var(--line);pointer-events:none}
+#stick{width:232px;height:232px;border-radius:50%;background:var(--panel);border:2px solid var(--line);position:relative;touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px;border-radius:50%;background:var(--track);pointer-events:none}
 .driving #stick{border-color:var(--ac)}.driving #stick i{background:var(--ac)}
 #pad{display:grid;grid-template-areas:". u ." "l . r" ". d .";gap:8px}#pad button{width:78px;height:78px;border-radius:20px;touch-action:none;display:flex;align-items:center;justify-content:center;padding:0}
 #pad svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#pad button.on{background:var(--ac);color:var(--on)}
 input[type=range]{padding:0;height:44px;margin:0;border:0;background:none;accent-color:var(--ac)}
-.times{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.times label{margin:0}input[type=time]{color-scheme:dark}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.times label{margin:0}input[type=time]{color-scheme:inherit}
 .setHead{justify-content:flex-start}
-.card{background:#151f24;border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
 .card h2{font-size:18px;color:var(--tx);margin:0 0 12px}.card p{margin:0 0 14px;color:var(--dim)}.card p.err{color:var(--bad)}
 .card .main,.wide{width:100%}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px}dt{color:var(--dim)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
 header{display:flex;justify-content:space-between;align-items:center;min-height:48px}
 h1{font-size:18px;margin:0;font-weight:600}h2{font-size:15px;margin:0 0 10px;font-weight:600;color:var(--dim)}
 button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:8px 14px}
-button:active{filter:brightness(1.3)}button:disabled{opacity:.4}
+button:active{filter:brightness(var(--press))}button:disabled{opacity:.4}
 .status{padding:14px 0 18px}.status b{display:block;font-size:34px;line-height:1.15;font-weight:650}
 .status span{color:var(--dim)}
 .err{color:var(--bad);margin:0 0 14px}
@@ -63,16 +64,16 @@ button:active{filter:brightness(1.3)}button:disabled{opacity:.4}
 .row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 26px}.row button{min-height:58px}
 section{margin-bottom:26px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button[aria-pressed=true]{background:#17433f;border-color:var(--ac)}
+.chips button[aria-pressed=true]{background:var(--sel);border-color:var(--ac)}
 .rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rooms button{text-align:left;display:flex;justify-content:space-between;align-items:center;min-height:54px;overflow-wrap:anywhere}
-.rooms i{font-style:normal;font-weight:700;color:var(--ac)}
+.rooms i{font-style:normal;font-weight:700}
 .head{display:flex;justify-content:space-between;align-items:center}.head{margin-bottom:8px;min-height:44px}.head h2{margin:0}
 .head button{min-height:44px;border:0;background:none;color:var(--ac);padding:0 4px}
 label{display:block;margin:0 0 16px;color:var(--dim)}
 input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;user-select:text}
 .map{position:relative;flex:1;min-height:0}
-#map{position:absolute;inset:0;width:100%;height:100%;border-radius:18px;background:#0b1114;border:1px solid var(--line);touch-action:none}
+#map{position:absolute;inset:0;width:100%;height:100%;border-radius:18px;background:var(--mapbg);border:1px solid var(--line);touch-action:none}
 .modeRow{display:flex;gap:8px}.modeRow .seg{flex:1}#turn{width:52px;border-radius:14px;padding:0;display:flex;align-items:center;justify-content:center}#turn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #fit{position:absolute;right:10px;top:10px;min-height:44px}
 #toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:528px;margin:auto;background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:12px}
@@ -132,17 +133,25 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  <div class="list" id="setList">
   <button data-sub="ip"><span><b>Robot IP</b><small id="rowIp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="notes"><span><b>Notifications</b><small id="rowNotes"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="theme"><span><b>Theme</b><small id="rowTheme"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="update"><span><b>App update</b><small id="rowUp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="val"><span><b>Valetudo update</b><small id="rowVal"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="about"><span><b>About</b><small>App, vacuum and Valetudo details</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
  </div>
- <section class="card" id="sub-ip" hidden>
+ <section class="card" id="sub-theme" hidden>
+  <div class="seg" role="group" aria-label="Theme"><button data-theme="auto">Phone</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div>
+  <p style="margin:14px 0 0">Phone follows your phone's own light or dark setting.</p></section>
+ <section id="sub-ip" hidden><div class="card" id="nameBox"><h2>Robot name</h2>
+  <label>Name<input id="rname" maxlength="32" autocomplete="off" placeholder="No name yet"></label>
+  <p>The name is saved in Valetudo, so its web page shows it too.</p>
+  <button id="nameSave" class="main">Save name</button></div>
+ <div class="card"><h2>Connection</h2>
   <p>Your phone must be on your home network.</p>
   <label>Vacuum address<input id="addr" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="Type the address here"></label>
   <label>Username (only if you set one in Valetudo)<input id="user" autocapitalize="off" autocomplete="off"></label>
   <label>Password<input id="pass" type="password" autocomplete="off"></label>
   <p class="err" id="setErr" hidden></p>
-  <button id="save" class="main">Save and connect</button></section>
+  <button id="save" class="main">Save and connect</button></div></section>
  <section class="card" id="sub-notes" hidden>
   <div id="noteOff" hidden><p class="err">Android is blocking notifications from this app.</p><button id="noteAllow" class="main" style="margin-bottom:12px">Allow notifications</button></div>
   <button class="wide tog" role="switch" data-note="done"><span>Cleaning finished<small>The vacuum is back on its dock, or has stopped</small></span><i></i></button>
@@ -350,7 +359,15 @@ async function loadSystem(){const has=c=>!S.caps.length||S.caps.includes(c);
     for(const i of['vol','volTest','dnd','dndA','dndB'])$(i).disabled=false;fail('sysErr')}catch(e){fail('sysErr',e.message)}}
 async function saveDnd(on){const a=$('dndA').value,b=$('dndB').value;if(!a||!b||a===b){toast('Choose two different times');return loadSystem()}
   await act('DoNotDisturbCapability',{enabled:on,start:toUtc(a),end:toUtc(b)},()=>toast(on?`Quiet from ${a} to ${b}`:'Do not disturb is off'));loadSystem()}
+/* The name comes from Valetudo. Without one, show the model, and without a connection the address. */
+function drawName(){$('rowIp').textContent=S.online&&(S.name||S.model&&S.model!=='Unknown'&&S.model)||(JSON.parse(Native.settings()).base||'Not set').replace('http://','');
+  $('nameSave').disabled=$('rname').disabled=!S.online||S.name==null||nameBusy}
+let nameBusy=false;
+async function saveName(){const n=$('rname').value.trim();nameBusy=true;drawName();
+  try{await api('PUT','/valetudo/config/customizations',{friendlyName:n});const c=await api('GET','/valetudo/config/customizations');S.name=c.friendlyName||'';$('rname').value=S.name;toast(S.name?'The robot is now called '+S.name:'Name removed')}catch(e){toast(e.message)}
+  nameBusy=false;$('rname').blur();drawName()}
 function draw(){
+  drawName();
   if(sub==='drive')drawDrive();
   drawNotes();
   drawTools();
@@ -363,7 +380,7 @@ function draw(){
   $('roomBox').hidden=!S.rooms.length;$('clear').hidden=!n;$('passBox').hidden=!n||S.maxPasses<2;
   $('rooms').replaceChildren(...S.rooms.map(r=>{const b=document.createElement('button'),k=S.sel.indexOf(r.id);
     const t=document.createElement('span');t.textContent=r.name||'Room '+r.id;b.append(t);
-    b.setAttribute('aria-pressed',k>=0);if(k>=0){b.style.borderColor='var(--ac)';b.style.background='#17433f';const i=document.createElement('i');i.textContent=k+1;b.append(i)}
+    b.setAttribute('aria-pressed',k>=0);if(k>=0){b.style.borderColor='var(--ac)';b.style.background='var(--sel)';const i=document.createElement('i');i.textContent=k+1;b.append(i)}
     b.onclick=()=>{k>=0?S.sel.splice(k,1):S.sel.push(r.id);draw()};return b}));
   chips($('passes'),Array.from({length:S.maxPasses},(_,i)=>i+1),S.passes,v=>v+'×',v=>{S.passes=v;draw()});
   $('fanBox').hidden=!S.fan.length;
@@ -391,7 +408,7 @@ async function load(){
   S.maxPasses=Math.min(3,p&&p.iterationCount&&p.iterationCount.max||1);S.passes=Math.min(S.passes,S.maxPasses);S.order=!!(p&&p.customOrderSupport);
   $('roomBox').querySelector('h2').textContent=S.order?'Rooms, cleaned in the order you tap':'Rooms';
   S.fan=f||[];S.water=w||[];loaded=true;
-  const soft=p=>api('GET',p).catch(()=>null),[info,v]=await Promise.all([soft('/robot'),soft('/valetudo/version')]);
+  const soft=p=>api('GET',p).catch(()=>null),[info,v,cu]=await Promise.all([soft('/robot'),soft('/valetudo/version'),soft('/valetudo/config/customizations')]);S.name=cu&&typeof cu.friendlyName==='string'?cu.friendlyName:null;if(sub==='ip'&&document.activeElement!==$('rname'))$('rname').value=S.name||'';
   S.model=info?[info.manufacturer,info.modelName].filter(Boolean).join(' '):'Unknown';S.val=v&&v.release||'Unknown';
 }
 async function poll(){
@@ -426,10 +443,10 @@ $('clear').onclick=()=>{S.sel=[];draw()};
 const hasBase=()=>!!JSON.parse(Native.settings()).base;
 let tab='home';
 let sub='';
-const SUBS={ip:'Robot IP',notes:'Notifications',update:'App update',val:'Valetudo update',about:'About'},
+const SUBS={ip:'Robot IP',notes:'Notifications',theme:'Theme',update:'App update',val:'Valetudo update',about:'About'},
   RSUBS={drive:'Manual control',options:'Options',system:'System options',care:'Maintenance',stats:'Statistics'};
 function showSub(n){
-  if(n==='ip'){const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
+  if(n==='ip'){$('rname').value=S.name||'';const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
     $('pass').placeholder=s.hasPass?'Saved. Leave empty to keep it':'';$('setErr').hidden=true}
   if(sub==='drive'&&n!=='drive')driveOff();
   sub=n;careAsk='';const p=tab==='robot'?'robot':'set',list=p==='robot'?RSUBS:SUBS;
@@ -437,7 +454,7 @@ function showSub(n){
   for(const i in list)$('sub-'+i).hidden=i!==n;
   if(n==='care'||!n&&p==='robot')loadCare();if(n==='stats')loadStats();if(n==='options')loadOptions();if(n==='system')loadSystem();if(n==='drive'){drawDrive()}
   if(n==='val'){$('valMsg').hidden=$('valLog').hidden=true}
-  $('rowIp').textContent=(JSON.parse(Native.settings()).base||'Not set').replace('http://','');scrollTo(0,0);
+  scrollTo(0,0);
 }
 document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>showSub(b.dataset.sub));
 $('setBack').onclick=$('robotBack').onclick=()=>showSub('');
@@ -462,6 +479,7 @@ $('opCarpet').onclick=async()=>{const on=$('opCarpet').getAttribute('aria-checke
 $('vol').oninput=()=>{$('volNow').textContent=$('vol').value+'%'};$('vol').onchange=async()=>{await act('SpeakerVolumeControlCapability',{action:'set_volume',value:+$('vol').value});loadSystem()};
 $('volTest').onclick=()=>act('SpeakerTestCapability',{action:'play_test_sound'});
 $('dnd').onclick=()=>saveDnd($('dnd').getAttribute('aria-checked')!=='true');$('dndA').onchange=$('dndB').onchange=()=>saveDnd(true);
+$('nameSave').onclick=saveName;document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{Native.setTheme(b.dataset.theme);applyTheme()});
 $('valChk').onclick=valCheck;$('valOpen').onclick=()=>{if(!Native.openRobot())toast('Could not open the vacuum page')};
 $('chk').onclick=()=>Native.checkUpdate();
 $('auto').onclick=()=>{Native.setAutoUpdate(!Native.autoUpdate());draw()};
@@ -476,7 +494,12 @@ window.goBack=()=>{if(tab==='home')return false;if(sub&&hasBase()){showSub('');r
 window.appVisible=v=>{visible=v;if(!v)driveLost();else if(sub==='options')loadOptions();else if(sub==='system')loadSystem();if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};
 /* ---- Map. Pixels are map cells; entity points are in cm, so they are divided by pixelSize. ---- */
 const M={turn:Native.mapTurn()&3,img:null,ids:null,box:null,rooms:[],ents:[],px:5,z:1,ox:0,oy:0,last:0,busy:false,raw:''};
-const TINT=['#2f5d78','#6b5a8c','#7a6636','#3f6e4f','#80504f','#4b6670'];
+/* Map colours for the dark and the light theme. */
+const MAPC={dark:{tint:['#2f5d78','#6b5a8c','#7a6636','#3f6e4f','#80504f','#4b6670'],sel:'#2bb3a3',floor:'#34434a',wall:'#cfdcdf',path:'rgba(255,255,255,.6)',zone:'#ffffff',zfill:'rgba(255,255,255,.16)',nogo:'#ff6f5e',nomop:'#7db4ff',label:'#ffffff',halo:'rgba(8,14,17,.85)',edge:'#ffffff'},
+  light:{tint:['#b9d9ec','#d8cbee','#efdfb0','#c3e3c9','#f0cbc6','#cfdce1'],sel:'#4cc4b5',floor:'#dfe6e8',wall:'#40535c',path:'rgba(20,45,58,.55)',zone:'#14232a',zfill:'rgba(20,35,42,.10)',nogo:'#d23b2a',nomop:'#2b6fd0',label:'#14232a',halo:'rgba(255,255,255,.9)',edge:'#14232a'}};
+let K=MAPC.dark;
+function applyTheme(){const t=Native.theme(),l=t==='light'||t!=='dark'&&!Native.night();document.documentElement.classList.toggle('light',l);K=l?MAPC.light:MAPC.dark;if(M.img)M.key=null;
+  document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));$('rowTheme').textContent={auto:'Same as the phone',light:'Light',dark:'Dark'}[t];paint()}
 async function pullMap(force){
   if(M.busy||!force&&Date.now()-M.last<(tab==='mapPage'&&(moving()||S.status==='manual_control')?3500:20000))return;
   M.busy=true;
@@ -513,7 +536,7 @@ function readMap(m){
 function tint(){
   const sel=mode==='rooms'?S.sel:[],key=sel.join();if(M.key===key)return;M.key=key;
   const g=M.img.getContext('2d'),{w,h}=M.box,d=g.createImageData(w,h),rgb=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
-  const col=M.rooms.map((q,i)=>rgb(sel.includes(q.id)?'#2bb3a3':TINT[i%TINT.length])),fl=rgb('#34434a'),wl=rgb('#cfdcdf');
+  const col=M.rooms.map((q,i)=>rgb(sel.includes(q.id)?K.sel:K.tint[i%K.tint.length])),fl=rgb(K.floor),wl=rgb(K.wall);
   const put=(o,c)=>{o*=4;d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=255};
   for(let o=0;o<w*h;o++)if(M.ids[o])put(o,M.ids[o]===65535?fl:col[M.ids[o]-1]);
   for(let i=0;i<M.wall.length;i+=3)for(let j=0;j<M.wall[i+2];j++)put(M.wall[i+1]*w+M.wall[i]+j,wl);
@@ -541,26 +564,26 @@ function paint(){
   const trace=p=>{g.beginPath();for(let i=0;i+1<p.length;i+=2)g[i?'lineTo':'moveTo'](...v.at(p[i],p[i+1]))};
   g.lineJoin=g.lineCap='round';
   for(const e of M.ents){const p=e.points||[];g.setLineDash([]);
-    if(e.type==='path'||e.type==='predicted_path'){trace(p);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=Math.max(1,v.k*.35);if(e.type!=='path')g.setLineDash([4,5]);g.stroke()}
-    else if(e.type==='virtual_wall'){trace(p);g.strokeStyle='#ff6f5e';g.lineWidth=3;g.stroke()}
-    else if(['active_zone','no_go_area','no_mop_area'].includes(e.type)){const [a,b]={active_zone:['#ffffff','rgba(255,255,255,.16)'],no_go_area:['#ff6f5e','rgba(255,111,94,.25)'],no_mop_area:['#7db4ff','rgba(125,180,255,.12)']}[e.type];
+    if(e.type==='path'||e.type==='predicted_path'){trace(p);g.strokeStyle=K.path;g.lineWidth=Math.max(1,v.k*.35);if(e.type!=='path')g.setLineDash([4,5]);g.stroke()}
+    else if(e.type==='virtual_wall'){trace(p);g.strokeStyle=K.nogo;g.lineWidth=3;g.stroke()}
+    else if(['active_zone','no_go_area','no_mop_area'].includes(e.type)){const [a,b]={active_zone:[K.zone,K.zfill],no_go_area:[K.nogo,'rgba(255,111,94,.25)'],no_mop_area:[K.nomop,'rgba(125,180,255,.12)']}[e.type];
       trace(p);g.closePath();g.fillStyle=b;g.fill();g.strokeStyle=a;g.lineWidth=2;g.stroke()}
   }
   g.setLineDash([]);g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;
   const put=[];   /* labels already drawn, so the next one can move below instead of covering them */
   for(const [q,x,y0] of M.rooms.map(q=>[q,...v.cell(q.x,q.y)]).sort((a,b)=>a[2]-b[2])){const n=mode==='rooms'?S.sel.indexOf(q.id):-1;let y=y0;const t=(n>=0?(n+1)+'. ':'')+(q.name||q.id);
-    g.font=(n>=0||q.active?'700':'500')+' 12px system-ui,Roboto,sans-serif';const tw=g.measureText(t).width/2+3;for(const p of put)if(Math.abs(p.x-x)<p.w+tw&&Math.abs(p.y-y)<15)y=p.y+15;put.push({x,y,w:tw});g.strokeStyle='rgba(8,14,17,.85)';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)}
+    g.font=(n>=0||q.active?'700':'500')+' 12px system-ui,Roboto,sans-serif';const tw=g.measureText(t).width/2+3;for(const p of put)if(Math.abs(p.x-x)<p.w+tw&&Math.abs(p.y-y)<15)y=p.y+15;put.push({x,y,w:tw});g.strokeStyle=K.halo;g.strokeText(t,x,y);g.fillStyle=K.label;g.fillText(t,x,y)}
   const dot=(e,rad,col)=>{g.beginPath();g.arc(...v.at(e.points[0],e.points[1]),rad,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke()};
   const ch=M.ents.find(e=>e.type==='charger_location'),go=M.ents.find(e=>e.type==='go_to_target'),ro=M.ents.find(e=>e.type==='robot_position');
   if(ch)dot(ch,6,'#7fe08a');if(go)dot(go,6,'#ffd166');
   if(ro){const rad=Math.max(8,v.k*17.5/M.px);dot(ro,rad,'#fff');const a=ro.metaData&&ro.metaData.angle;
     if(a!=null){const t=(a+M.turn*90)*Math.PI/180,[x,y]=v.at(ro.points[0],ro.points[1]);g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(t)*rad,y-Math.cos(t)*rad);g.strokeStyle='#10181c';g.lineWidth=3;g.stroke()}}
   g.lineWidth=2;
-  const box=z=>{const q=v.rect(z),x=q.x0,y=q.y0,w=q.x1-x,h=q.y1-y;g.fillStyle='rgba(43,179,163,.3)';g.fillRect(x,y,w,h);g.setLineDash([7,5]);g.strokeStyle='#fff';g.strokeRect(x,y,w,h);g.setLineDash([])};
+  const box=z=>{const q=v.rect(z),x=q.x0,y=q.y0,w=q.x1-x,h=q.y1-y;g.fillStyle='rgba(43,179,163,.3)';g.fillRect(x,y,w,h);g.setLineDash([7,5]);g.strokeStyle=K.edge;g.strokeRect(x,y,w,h);g.setLineDash([])};
   const knob=([x,y],col,sign)=>{g.beginPath();g.arc(x,y,12,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke();g.beginPath();
     for(const[a,b,c,d]of sign){g.moveTo(x+a,y+b);g.lineTo(x+c,y+d)}g.stroke()};
   if(mode==='zones')for(const z of Z.list){box(z);const q=v.rect(z),m=d=>(d/v.k*M.px/100).toFixed(1),t=m(q.x1-q.x0)+' × '+m(q.y1-q.y0)+' m',k=knobs(z,v);
-    g.font='700 12px system-ui,Roboto,sans-serif';g.lineWidth=3;g.strokeStyle='rgba(8,14,17,.85)';const tx=(q.x0+q.x1)/2,ty=q.y0-12;g.strokeText(t,tx+10,ty);g.fillStyle='#fff';g.fillText(t,tx+10,ty);
+    g.font='700 12px system-ui,Roboto,sans-serif';g.lineWidth=3;g.strokeStyle=K.halo;const tx=(q.x0+q.x1)/2,ty=q.y0-12;g.strokeText(t,tx+10,ty);g.fillStyle=K.label;g.fillText(t,tx+10,ty);
     knob(k.del,'#ff8a7a',[[-4,-4,4,4],[4,-4,-4,4]]);knob(k.size,'#fff',[[-4,-4,4,4],[4,4,4,-1],[4,4,-1,4]])}
   if(mode==='goto'&&Z.pin){box(square(Z.pin.x,Z.pin.y));const[x,y]=v.at(Z.pin.x,Z.pin.y);g.beginPath();g.arc(x,y-20,9,Math.PI*.85,Math.PI*2.15);g.lineTo(x,y);g.closePath();g.fillStyle='#ffd166';g.fill();g.strokeStyle='#10181c';g.lineWidth=2;g.stroke();g.beginPath();g.arc(x,y-20,3,0,7);g.fillStyle='#10181c';g.fill()}
   $('fit').hidden=M.z===1;
@@ -601,5 +624,6 @@ function tapMap(px,py){const v=view(),[fx,fy]=v.inv(px,py),x=Math.floor(fx),y=Ma
  $('turn').onclick=()=>{M.turn=(M.turn+1)%4;M.z=1;M.ox=M.oy=0;Native.setMapTurn(M.turn);paint()};
  $('fit').onclick=()=>{M.z=1;M.ox=M.oy=0;paint()};
  addEventListener('resize',()=>paint());}
+applyTheme();
 hasBase()?(show('home'),poll()):(show('set'),showSub('ip'));
 </script></body></html>
