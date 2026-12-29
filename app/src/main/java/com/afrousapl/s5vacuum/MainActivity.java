@@ -133,6 +133,10 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> bars());
         }
 
+        /** What time each schedule is meant to have on the clock here, for when summer time starts or ends. */
+        @JavascriptInterface public String planMemory() { return App.prefs(MainActivity.this).getString("plan", "{}"); }
+        @JavascriptInterface public void setPlanMemory(String json) { App.prefs(MainActivity.this).edit().putString("plan", json).apply(); }
+
         /** Quarter turns of the map, clockwise. */
         @JavascriptInterface public int mapTurn() { return App.prefs(MainActivity.this).getInt("map_turn", 0); }
         @JavascriptInterface public void setMapTurn(int n) { App.prefs(MainActivity.this).edit().putInt("map_turn", n & 3).apply(); }

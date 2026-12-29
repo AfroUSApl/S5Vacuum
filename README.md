@@ -28,6 +28,7 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 
 - **Cleaning:** clean everywhere or only the rooms you pick, in your order, with 1 to 3 passes. Pause, stop, dock, suction, and mop water when the tank is attached
 - **Live map:** rooms, walls, the vacuum and its path, no-go areas and virtual walls. Pinch to zoom, and turn the map to fit a tall screen
+- **Schedules:** clean everywhere or chosen rooms on set days and times, with passes and suction. The vacuum runs them itself, also when the phone is off
 - **Zones:** draw up to 5 cleaning zones, then move and resize them with a finger
 - **Go to:** drop a pin to send the vacuum there, or clean a 1.5 × 1.5 m spot around it
 - **Manual control:** drive with a joystick or buttons, at three speeds
@@ -58,6 +59,7 @@ Give the vacuum a fixed address in your router (a static DHCP lease), so the app
 - **Away from home:** use a VPN into your home network. Do not open the vacuum to the internet with port forwarding.
 - **Notifications:** the app watches cleans that you start in it, or that are running when you open it. The phone must stay on home Wi-Fi. If they stop coming, set the app's battery use to **Unrestricted** in Android's settings.
 - **Manual control:** the vacuum is told to stop when you let go, leave the page or close the app. If the connection drops, that message may not arrive, so keep the vacuum in sight and away from stairs.
+- **Schedules and summer time:** Valetudo keeps schedules in UTC. The app moves them when the clocks change, the next time you open it at home.
 - **Room names:** rename rooms in Valetudo's own web page. The app picks the names up.
 
 ## Privacy

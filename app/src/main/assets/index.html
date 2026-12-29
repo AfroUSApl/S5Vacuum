@@ -49,6 +49,10 @@ nav button[aria-current=page]{color:var(--ac);font-weight:650}
 input[type=range]{padding:0;height:44px;margin:0;border:0;background:none;accent-color:var(--ac)}
 .times{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.times label{margin:0}input[type=time]{color-scheme:inherit}
 #clog h3{font-size:15px;margin:14px 0 4px}#clog h3:first-child{margin-top:0}#clog ul{margin:0;padding-left:20px;color:var(--dim);font-size:15px}#clog li{margin:3px 0}
+.card.plan{display:flex;align-items:center;gap:8px;padding:0 16px 0 0;margin-bottom:12px}.plan .open{flex:1;min-width:0;text-align:left;border:0;background:none;padding:14px 0 14px 16px;border-radius:18px}
+.plan b{font-size:28px;font-weight:650;line-height:1.2;display:block}.plan small{display:block;color:var(--dim);font-size:14px;overflow-wrap:anywhere}.plan.off b{color:var(--dim)}
+.plan .tog{margin:0;padding:8px 0}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.days button{padding:0;border-radius:12px}.days button[aria-pressed=true]{background:var(--sel);border-color:var(--ac);font-weight:650}
+.card h3{font-size:15px;font-weight:600;color:var(--dim);margin:16px 0 8px}
 .setHead{justify-content:flex-start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
 .card h2{font-size:18px;color:var(--tx);margin:0 0 12px}.card p{margin:0 0 14px;color:var(--dim)}.card p.err{color:var(--bad)}
@@ -103,6 +107,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  <header class="setHead"><button id="robotBack" class="back" aria-label="Back to Robot" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="robotTitle">Robot</h1></header>
  <div class="list" id="robotList">
   <button data-sub="drive"><span><b>Manual control</b><small>Drive with a joystick or buttons</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="plan"><span><b>Schedules</b><small id="rowPlan">Clean on days and times you choose</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="options"><span><b>Options</b><small>Locate robot, carpet mode</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="system"><span><b>System options</b><small>Volume, do not disturb</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="care"><span><b>Maintenance</b><small id="rowCare">Brushes, filter and sensors</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -115,6 +120,15 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
    <div id="pad" hidden><button data-go="1,0" style="grid-area:u" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button><button data-go="0,-1" style="grid-area:l" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M5 4v6h6M5.500 10a8 8 0 1 1-1 6"/></svg></button><button data-go="0,1" style="grid-area:r" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M19 4v6h-6M18.500 10a8 8 0 1 0 1 6"/></svg></button><button data-go="-1,0" style="grid-area:d" aria-label="Backward"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></svg></button></div></div>
   <h2>Speed</h2><div class="seg" role="group" aria-label="Speed"><button data-spd="0.35">Slow</button><button data-spd="0.65">Medium</button><button data-spd="1">Fast</button></div>
   <button id="drDock" class="wide" style="margin-top:12px">Send to dock</button></section>
+ <section id="sub-plan" hidden><p id="planMsg" role="status" style="color:var(--dim)"></p><div id="planList"></div><button id="planAdd" class="main wide">+ Add schedule</button></section>
+ <section id="sub-planEdit" hidden>
+  <div class="card"><label>Start time<input id="plTime" type="time"></label><h3>Days</h3><div class="days" id="plDays" role="group" aria-label="Days"></div></div>
+  <div class="card"><h2>What to clean</h2><div class="seg" role="group" aria-label="What to clean"><button data-what="all">Everywhere</button><button data-what="rooms">Rooms</button></div>
+   <div id="plRoomBox" hidden><h3 id="plRoomHint"></h3><div class="rooms" id="plRooms"></div><h3>Passes per room</h3><div class="chips" id="plPass"></div></div></div>
+  <div class="card" id="plFanBox"><h2>Suction</h2><div class="chips" id="plFan"></div><p style="margin:14px 0 0">A suction you pick here stays on after the clean.</p></div>
+  <div class="card"><label style="margin:0">Name (optional)<input id="plName" maxlength="24" autocomplete="off"></label></div>
+  <p class="err" id="plErr" role="alert" hidden></p>
+  <button id="plSave" class="main wide">Save schedule</button><button id="plDel" class="wide" style="margin-top:12px;color:var(--bad)">Delete schedule</button></section>
  <section id="sub-options" hidden>
   <div class="card opt"><div><b>Locate robot</b><small>The vacuum plays a sound so you can find it</small></div><button id="opFind">Play</button></div>
   <button id="opCarpet" class="wide tog card" role="switch" style="margin:0;padding:14px 16px"><span>Carpet mode<small>More suction when the vacuum is on a carpet</small></span><i></i></button>
@@ -374,6 +388,74 @@ function drawLog(all){
   const el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
   $('clog').replaceChildren(...(all?v:v.slice(0,3)).flatMap(x=>{const u=el('ul');u.append(...x.l.map(i=>el('li',i)));return[el('h3','Version '+x.h),u]}));
   $('logBox').hidden=!v.length;$('logMore').hidden=all||v.length<=3}
+/* ---- Schedules. The vacuum keeps and runs them itself, in UTC. Sunday is day 0. ---- */
+const DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],WEEK=[1,2,3,4,5,6,0];
+let plans=[],E=null,planBusy=false,planAsk=false;
+/* Moves a time and its days by some minutes, over midnight if needed. */
+const shift=(t,by)=>{const at=t.hour*60+t.minute+by,d=Math.floor(at/1440),m=((at%1440)+1440)%1440;return{hour:Math.floor(m/60),minute:m%60,dow:t.dow.map(x=>((x+d)%7+7)%7).sort((a,b)=>a-b)}};
+const zone=()=>new Date().getTimezoneOffset(),toHere=t=>shift(t,-zone()),toRobot=t=>shift(t,zone());
+const stamp=t=>[t.hour,t.minute,...t.dow].join();
+const clock=t=>two(t.hour)+':'+two(t.minute);
+const daysText=d=>d.length===7?'Every day':d.join()==='1,2,3,4,5'?'Monday to Friday':d.join()==='0,6'?'Weekends':!d.length?'No days':WEEK.filter(x=>d.includes(x)).map(x=>DAY[x]).join(', ');
+const roomName=id=>{const r=S.rooms.find(x=>x.id===id);return r?r.name||'Room '+id:'Missing room '+id};
+/* The part of a schedule that Valetudo wants back. Things this app has no button for, such as mop water, are kept. */
+const body=(p,time,on)=>{const b={enabled:on,...time,action:p.action,pre_actions:p.pre_actions||[]};if(p.label)b.label=p.label;return b};
+async function getPlans(){const o=await api('GET','/timers');return Object.values(o||{})}
+/* When the clocks change, a UTC time slips by an hour here. This remembers the time each schedule had on the clock here, and puts it back.
+   A schedule that was changed somewhere else in between is left as it is and remembered anew. */
+async function keepTimes(list){
+  let mem={};try{mem=JSON.parse(Native.planMemory())}catch(e){}
+  const next={};let moved=0;
+  for(const p of list){const m=mem[p.id];
+    if(m&&m.utc===stamp(p)&&m.zone!==zone()){const t=toRobot(m.here);
+      if(stamp(t)!==stamp(p)){try{await api('PUT','/timers/'+p.id,body(p,t,p.enabled));Object.assign(p,t);moved++}catch(e){next[p.id]=m;continue}}}
+    next[p.id]={utc:stamp(p),zone:zone(),here:toHere(p)}}
+  Native.setPlanMemory(JSON.stringify(next));
+  if(moved)toast('The clocks changed, so '+many(moved,'schedule')+(moved>1?' were':' was')+' moved to keep the same time');
+  return list}
+function nextRun(){let best=null;const now=new Date();
+  for(const p of plans)if(p.enabled){const t=toHere(p);for(const d of t.dow){const x=new Date(now);x.setDate(now.getDate()+(d-now.getDay()+7)%7);x.setHours(t.hour,t.minute,0,0);if(x<=now)x.setDate(x.getDate()+7);if(!best||x<best)best=x}}
+  if(!best)return'';const a=new Date(now);a.setHours(0,0,0,0);const b=new Date(best);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);return(n===0?'today':n===1?'tomorrow':DAY[best.getDay()])+' at '+two(best.getHours())+':'+two(best.getMinutes())}
+async function loadPlans(){
+  if(!S.online){plans=[];drawPlans('Not connected to the vacuum.');return}
+  try{plans=(await keepTimes(await getPlans())).sort((a,b)=>{const x=toHere(a),y=toHere(b);return x.hour*60+x.minute-y.hour*60-y.minute});drawPlans()}catch(e){plans=[];drawPlans(e.message)}}
+function drawPlans(err){
+  const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},n=nextRun();
+  $('rowPlan').textContent=n?'Next: '+n:plans.length?'All switched off':'Clean on days and times you choose';
+  $('planMsg').textContent=err||(n?'Next clean: '+n+'. ':plans.length?'All schedules are switched off. ':'No schedules yet. ')+'The vacuum starts by itself, also when your phone is off.';$('planMsg').className=err?'err':'';
+  $('planAdd').disabled=!!err;
+  $('planList').replaceChildren(...plans.map(p=>{const t=toHere(p),c=el('div',null,'card plan'+(p.enabled?'':' off')),o=el('button',null,'open'),s=el('button',null,'tog');
+    const rooms=p.action.type==='segment_cleanup'?p.action.params.segment_ids||[]:null,fan=(p.pre_actions||[]).find(x=>x.type==='fan_speed_control');
+    const what=[rooms?rooms.map(roomName).join(', '):'Everywhere',rooms&&p.action.params.iterations>1?p.action.params.iterations+' passes':'',fan?'suction '+fan.params.value:''].filter(Boolean).join(' · ');
+    o.append(el('b',clock(t)),el('small',(p.label?p.label+' · ':'')+daysText(t.dow)),el('small',what));o.onclick=()=>editPlan(p);
+    s.setAttribute('role','switch');s.setAttribute('aria-checked',!!p.enabled);s.setAttribute('aria-label','Schedule at '+clock(t));s.append(el('i'));s.disabled=planBusy;
+    s.onclick=async()=>{planBusy=true;drawPlans();try{await api('PUT','/timers/'+p.id,body(p,{hour:p.hour,minute:p.minute,dow:p.dow},!p.enabled))}catch(e){toast(e.message)}planBusy=false;loadPlans()};
+    c.append(o,s);return c}));
+}
+function editPlan(p){
+  const t=p?toHere(p):{hour:9,minute:0,dow:[1,2,3,4,5]},a=p?p.action:{type:'full_cleanup',params:{}},fan=p&&(p.pre_actions||[]).find(x=>x.type==='fan_speed_control');
+  E={p,dow:[...t.dow],what:a.type==='segment_cleanup'?'rooms':'all',rooms:[...(a.params&&a.params.segment_ids||[])],passes:a.params&&a.params.iterations||1,fan:fan?fan.params.value:''};
+  showSub('planEdit');planAsk=false;$('robotTitle').textContent=p?'Edit schedule':'New schedule';$('plTime').value=clock(t);$('plName').value=p&&p.label||'';$('plErr').hidden=true;$('plDel').hidden=!p;drawEdit()}
+function drawEdit(){
+  const mk=(txt,on,f)=>{const b=document.createElement('button');b.textContent=txt;b.setAttribute('aria-pressed',on);b.onclick=()=>{f();$('plErr').hidden=true;drawEdit()};return b},flip=(l,x)=>{const k=l.indexOf(x);k>=0?l.splice(k,1):l.push(x)};
+  $('plDays').replaceChildren(...WEEK.map(d=>mk(DAY[d],E.dow.includes(d),()=>flip(E.dow,d))));
+  document.querySelectorAll('[data-what]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.what===E.what);b.disabled=b.dataset.what==='rooms'&&!S.rooms.length});
+  $('plRoomBox').hidden=E.what!=='rooms';$('plRoomHint').textContent=S.order?'Rooms, cleaned in the order you tap':'Rooms';
+  /* A room that is gone from the map stays visible, so it can be taken out. */
+  const ids=[...S.rooms.map(r=>r.id),...E.rooms.filter(i=>!S.rooms.some(r=>r.id===i))];
+  $('plRooms').replaceChildren(...ids.map(id=>{const k=E.rooms.indexOf(id),b=mk(roomName(id),k>=0,()=>flip(E.rooms,id));if(k>=0){b.style.cssText='background:var(--sel);border-color:var(--ac)';const i=document.createElement('i');i.textContent=k+1;b.append(i)}return b}));
+  $('plPass').replaceChildren(...Array.from({length:Math.max(S.maxPasses,E.passes)},(_,i)=>mk(i+1+'×',E.passes===i+1,()=>{E.passes=i+1})));
+  $('plFanBox').hidden=!S.fan.length;$('plFan').replaceChildren(...['',...S.fan].map(v=>mk(v===''?"Don't change":v==='off'?'Off (mop only)':cap(v),E.fan===v,()=>{E.fan=v})));
+  $('plSave').disabled=$('plDel').disabled=planBusy;$('plDel').textContent=planAsk?'Tap again to delete':'Delete schedule'}
+async function savePlan(){
+  const bad=t=>{$('plErr').textContent=t;$('plErr').hidden=!t},v=$('plTime').value;
+  if(!v)return bad('Choose a start time.');if(!E.dow.length)return bad('Choose at least one day.');if(E.what==='rooms'&&!E.rooms.length)return bad('Choose at least one room.');bad('');
+  const[hour,minute]=v.split(':').map(Number),other=(E.p&&E.p.pre_actions||[]).filter(x=>x.type!=='fan_speed_control');
+  const n={label:$('plName').value.trim(),action:E.what==='rooms'?{type:'segment_cleanup',params:{segment_ids:[...E.rooms],iterations:E.passes,custom_order:!!S.order}}:{type:'full_cleanup',params:{}},pre_actions:E.fan?[{type:'fan_speed_control',params:{value:E.fan}},...other]:other};
+  const b=body(n,toRobot({hour,minute,dow:E.dow}),E.p?!!E.p.enabled:true);planBusy=true;drawEdit();
+  try{await(E.p?api('PUT','/timers/'+E.p.id,b):api('POST','/timers',b));planBusy=false;toast('Schedule saved');showSub('plan')}catch(e){planBusy=false;bad(e.message);drawEdit()}}
+async function deletePlan(){if(!planAsk){planAsk=true;drawEdit();setTimeout(()=>{if(planAsk){planAsk=false;if(sub==='planEdit')drawEdit()}},4000);return}
+  planBusy=true;planAsk=false;drawEdit();try{await api('DELETE','/timers/'+E.p.id);planBusy=false;toast('Schedule deleted');showSub('plan')}catch(e){planBusy=false;toast(e.message);drawEdit()}}
 function draw(){
   drawName();
   if(sub==='drive')drawDrive();
@@ -418,6 +500,7 @@ async function load(){
   S.fan=f||[];S.water=w||[];loaded=true;
   const soft=p=>api('GET',p).catch(()=>null),[info,v,cu]=await Promise.all([soft('/robot'),soft('/valetudo/version'),soft('/valetudo/config/customizations')]);S.name=cu&&typeof cu.friendlyName==='string'?cu.friendlyName:null;if(sub==='ip'&&document.activeElement!==$('rname'))$('rname').value=S.name||'';
   S.model=info?[info.manufacturer,info.modelName].filter(Boolean).join(' '):'Unknown';S.val=v&&v.release||'Unknown';
+  getPlans().then(keepTimes).catch(()=>{});
 }
 async function poll(){
   if(polling)return;polling=true;clearTimeout(timer);
@@ -452,7 +535,7 @@ const hasBase=()=>!!JSON.parse(Native.settings()).base;
 let tab='home';
 let sub='';
 const SUBS={ip:'Robot IP',notes:'Notifications',theme:'Theme',update:'App update',val:'Valetudo update',about:'About'},
-  RSUBS={drive:'Manual control',options:'Options',system:'System options',care:'Maintenance',stats:'Statistics'};
+  RSUBS={drive:'Manual control',plan:'Schedules',planEdit:'Schedule',options:'Options',system:'System options',care:'Maintenance',stats:'Statistics'};
 function showSub(n){
   if(n==='ip'){$('rname').value=S.name||'';const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
     $('pass').placeholder=s.hasPass?'Saved. Leave empty to keep it':'';$('setErr').hidden=true}
@@ -460,13 +543,13 @@ function showSub(n){
   sub=n;careAsk='';const p=tab==='robot'?'robot':'set',list=p==='robot'?RSUBS:SUBS;
   $(p+'List').hidden=!!n;$(p+'Back').hidden=!n;$(p+'Title').textContent=list[n]||(p==='robot'?'Robot':'Settings');
   for(const i in list)$('sub-'+i).hidden=i!==n;
-  if(n==='care'||!n&&p==='robot')loadCare();if(n==='stats')loadStats();if(n==='options')loadOptions();if(n==='system')loadSystem();if(n==='drive'){drawDrive()}
+  if(n==='care'||!n&&p==='robot')loadCare();if(n==='stats')loadStats();if(n==='plan'||!n&&p==='robot')loadPlans();if(n==='options')loadOptions();if(n==='system')loadSystem();if(n==='drive'){drawDrive()}
   if(n==='update')drawLog(false);
   if(n==='val'){$('valMsg').hidden=$('valLog').hidden=true}
   scrollTo(0,0);
 }
 document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>showSub(b.dataset.sub));
-$('setBack').onclick=$('robotBack').onclick=()=>showSub('');
+const up=()=>showSub(sub==='planEdit'?'plan':'');$('setBack').onclick=$('robotBack').onclick=up;
 function show(t){
   if(sub)showSub('');
   tab=t;for(const i of['home','mapPage','robot','set'])$(i).hidden=i!==t;if(t==='set'||t==='robot')showSub('');
@@ -488,6 +571,7 @@ $('opCarpet').onclick=async()=>{const on=$('opCarpet').getAttribute('aria-checke
 $('vol').oninput=()=>{$('volNow').textContent=$('vol').value+'%'};$('vol').onchange=async()=>{await act('SpeakerVolumeControlCapability',{action:'set_volume',value:+$('vol').value});loadSystem()};
 $('volTest').onclick=()=>act('SpeakerTestCapability',{action:'play_test_sound'});
 $('dnd').onclick=()=>saveDnd($('dnd').getAttribute('aria-checked')!=='true');$('dndA').onchange=$('dndB').onchange=()=>saveDnd(true);
+$('planAdd').onclick=()=>editPlan(null);$('plSave').onclick=savePlan;$('plDel').onclick=deletePlan;document.querySelectorAll('[data-what]').forEach(b=>b.onclick=()=>{E.what=b.dataset.what;$('plErr').hidden=true;drawEdit()});
 $('nameSave').onclick=saveName;document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{Native.setTheme(b.dataset.theme);applyTheme()});
 $('valChk').onclick=valCheck;$('valOpen').onclick=()=>{if(!Native.openRobot())toast('Could not open the vacuum page')};
 $('logMore').onclick=()=>drawLog(true);
@@ -500,7 +584,7 @@ let tall={};addEventListener('resize',()=>{const w=innerWidth;tall[w]=Math.max(t
 $('save').onclick=()=>{if(!$('addr').value.trim()){$('setErr').textContent='Type the vacuum address first, for example 192.168.1.50';$('setErr').hidden=false;$('addr').focus();return}
   if(!Native.save($('addr').value,$('user').value,$('pass').value)){$('setErr').textContent='That address is not valid. Example: 192.168.1.50';$('setErr').hidden=false;return}
   loaded=false;S.online=false;M.img=null;M.raw='';M.last=0;Z.list=[];Z.pin=null;S.sel=[];$('st').textContent='Connecting…';$('sub').textContent='';showErr('');document.activeElement.blur();show('home');poll()};
-window.goBack=()=>{if(tab==='home')return false;if(sub&&hasBase()){showSub('');return true}show('home');return true};
+window.goBack=()=>{if(tab==='home')return false;if(sub&&hasBase()){up();return true}show('home');return true};
 window.appVisible=v=>{visible=v;if(!v)driveLost();else if(sub==='options')loadOptions();else if(sub==='system')loadSystem();if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};
 /* ---- Map. Pixels are map cells; entity points are in cm, so they are divided by pixelSize. ---- */
 const M={turn:Native.mapTurn()&3,img:null,ids:null,box:null,rooms:[],ents:[],px:5,z:1,ox:0,oy:0,last:0,busy:false,raw:''};

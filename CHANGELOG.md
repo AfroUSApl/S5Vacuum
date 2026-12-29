@@ -1,5 +1,11 @@
 # Changes
 
+## 0.16 (code 16)
+
+- Robot > Schedules: clean everywhere or chosen rooms on the days and at the time you want, with passes and suction
+- The vacuum runs schedules by itself, also when the phone is off
+- Schedules keep their time when summer time starts or ends
+
 ## 0.15 (code 15)
 
 - Four home screen widgets: open the app, Stop/Dock/Find, rooms, and statistics
