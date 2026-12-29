@@ -3,7 +3,7 @@ on:
   push:
     branches: [ emulator-test ]
 permissions:
-  contents: read
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -32,5 +32,7 @@ jobs:
           disable-animations: true
           script: python3 ci-test/run.py
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: 'shots-${{ matrix.api }}', path: shots }
+        run: |
+          mv shots /tmp/shots && git checkout -q --orphan shots-${{ matrix.api }} && git rm -rfq --cached . && git clean -fdxq
+          cp /tmp/shots/*.png . && git add *.png
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm shots && git push -qf origin shots-${{ matrix.api }}
