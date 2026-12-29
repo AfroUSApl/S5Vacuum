@@ -1,5 +1,9 @@
 # Changes
 
+## 0.9 (code 9)
+
+- New app icon: a white robot vacuum with a blue V
+
 ## 0.8 (code 8)
 
 - Settings > Valetudo update: check if there is a newer Valetudo for the vacuum and read what changed
