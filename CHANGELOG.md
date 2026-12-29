@@ -1,5 +1,13 @@
 # Changes
 
+## 0.12 (code 12)
+
+- New Robot button in the bottom bar
+- Manual control: drive the vacuum with a joystick or buttons, at three speeds
+- Options: locate the vacuum, carpet mode on or off
+- System options: volume with a test sound, and do not disturb times
+- Maintenance and Statistics moved from Settings to Robot
+
 ## 0.11 (code 11)
 
 - Notifications when the vacuum is back on its dock, has stopped, or needs help
