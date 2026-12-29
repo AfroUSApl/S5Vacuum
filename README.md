@@ -1,9 +1,73 @@
+<img src="docs/icon.png" width="96" alt="S5 Vacuum icon">
+
 # S5 Vacuum
 
-Android remote for a Roborock S5 Max running [Valetudo](https://valetudo.cloud). It talks to the vacuum
-directly over home Wi-Fi: no cloud, no account. Not affiliated with Valetudo or Roborock.
+An Android remote for the Roborock S5 Max running [Valetudo](https://valetudo.cloud). It talks to the vacuum directly on your home network. No cloud, no account, no ads.
 
-On first start, enter the vacuum's address. Android 8 or newer.
+**[Download the newest version](../../releases/latest)** · [What's new](CHANGELOG.md)
 
-Every push to `main` builds an APK and puts it under **Releases**.
-The app checks the releases and offers to install new versions. The release signing key is not in this repository.
+| Home | Rooms | Zones |
+|---|---|---|
+| ![Home screen with the clean button, room list and suction](docs/home.png) | ![Map with two rooms selected](docs/map-rooms.png) | ![Map with two cleaning zones](docs/map-zones.png) |
+
+| Robot | Manual control | Maintenance |
+|---|---|---|
+| ![Robot menu](docs/robot.png) | ![Joystick and speed](docs/manual-control.png) | ![Wear of brushes, filter and sensors](docs/maintenance.png) |
+
+*Screenshots show sample data and a made-up home.*
+
+## What it does
+
+- **Cleaning:** clean everywhere or only the rooms you pick, in your order, with 1 to 3 passes. Pause, stop, dock, suction, and mop water when the tank is attached
+- **Live map:** rooms, walls, the vacuum and its path, no-go areas and virtual walls. Pinch to zoom, and turn the map to fit a tall screen
+- **Zones:** draw up to 5 cleaning zones, then move and resize them with a finger
+- **Go to:** drop a pin to send the vacuum there, or clean a 1.5 × 1.5 m spot around it
+- **Manual control:** drive with a joystick or buttons, at three speeds
+- **Notifications:** when the vacuum is back on its dock, has stopped, or needs help. While it cleans, the notification has Pause and Dock buttons
+- **Maintenance and statistics:** wear of the brushes, filter and sensors, and the area and time cleaned
+- **Vacuum settings:** carpet mode, volume, do not disturb, and finding the vacuum by sound
+- **Updates:** the app finds its own new versions here on GitHub and installs them when you agree. It can also check whether there is a newer Valetudo
+
+## What you need
+
+- A Roborock S5 Max with Valetudo already installed. This app does not root the vacuum or install Valetudo. See the [Valetudo guide](https://valetudo.cloud/pages/general/getting-started.html)
+- A phone with Android 8 or newer, on the same home network as the vacuum
+
+It is made and tested with an **S5 Max on Valetudo 2026.10.0**. The app only shows what the vacuum says it supports, so other vacuums with Valetudo may work too, but nobody has tested that yet. If you try one, please tell us in an [issue](../../issues).
+
+## Install
+
+1. Download `S5Vacuum.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks.
+2. Open the app and type the vacuum's address, for example `192.168.1.50`. Fill in the username and password only if you set them in Valetudo.
+3. Tap **Save and connect**.
+
+Give the vacuum a fixed address in your router (a static DHCP lease), so the app always finds it.
+
+## Good to know
+
+- **Away from home:** use a VPN into your home network. Do not open the vacuum to the internet with port forwarding.
+- **Notifications:** the app watches cleans that you start in it, or that are running when you open it. The phone must stay on home Wi-Fi. If they stop coming, set the app's battery use to **Unrestricted** in Android's settings.
+- **Manual control:** the vacuum is told to stop when you let go, leave the page or close the app. If the connection drops, that message may not arrive, so keep the vacuum in sight and away from stairs.
+- **Room names:** rename rooms in Valetudo's own web page. The app picks the names up.
+
+## Privacy
+
+The app talks to two places only: your vacuum, and GitHub to look for new versions. You can turn off the automatic check in **Settings → App update**. There are no statistics, no ads and no tracking. The vacuum's address and login stay on your phone.
+
+## Build it yourself
+
+You need JDK 17, the Android SDK and Gradle 8.11:
+
+```bash
+gradle assembleDebug
+```
+
+The APK is then in `app/build/outputs/apk/debug`. The key that signs the releases is not in this repository, so your own build can't update the official app: uninstall one before you install the other.
+
+The screens are one file, [index.html](app/src/main/assets/index.html). The [Java code](app/src/main/java/com/afrousapl/s5vacuum) handles the network, notifications and updates.
+
+## Thanks
+
+To [Hypfer](https://github.com/Hypfer) and everyone behind [Valetudo](https://github.com/Hypfer/Valetudo), who make it possible to use these vacuums without the cloud.
+
+This is an independent project. It is not affiliated with or endorsed by Valetudo or Roborock.
