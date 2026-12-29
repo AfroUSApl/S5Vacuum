@@ -6,4 +6,4 @@ directly over home Wi-Fi: no cloud, no account. Not affiliated with Valetudo or 
 On first start, enter the vacuum's address. Android 8 or newer.
 
 Every push to `main` builds an APK and puts it under **Releases**.
-Keep this repo private while the signing key (`app/s5vacuum.keystore`) is in it.
+The app checks the releases and offers to install new versions. The release signing key is not in this repository.

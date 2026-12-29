@@ -7,15 +7,15 @@ android {
         applicationId 'com.afrousapl.s5vacuum'
         minSdk 26
         targetSdk 34
-        versionCode 6
-        versionName "0.6"
+        versionCode 7
+        versionName "0.7"
     }
     signingConfigs {
         shared {
-            storeFile file('s5vacuum.keystore')
-            storePassword 's5vacuum'
+            storeFile file('release.keystore')      // written by GitHub Actions from a secret, never committed
+            storePassword System.getenv('KEYSTORE_PASSWORD')
             keyAlias 's5vacuum'
-            keyPassword 's5vacuum'
+            keyPassword System.getenv('KEYSTORE_PASSWORD')
         }
     }
     buildTypes { release { minifyEnabled false; signingConfig signingConfigs.shared } }

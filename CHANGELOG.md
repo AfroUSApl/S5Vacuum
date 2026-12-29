@@ -1,5 +1,10 @@
 # Changes
 
+## 0.7 (code 7)
+
+- Updates now come from the public S5Vacuum page on GitHub
+- New signing key: uninstall the older version once before installing this one
+
 ## 0.6 (code 6)
 
 - Fixed: rooms did not show on the map until one was selected
