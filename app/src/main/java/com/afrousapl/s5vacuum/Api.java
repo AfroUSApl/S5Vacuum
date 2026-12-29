@@ -31,6 +31,9 @@ final class Api {
     }
 
     static boolean allowed(String method, String path) {
+        // Schedules, which the vacuum keeps itself. New ones are POSTed to the list, the others have an id.
+        if (path.equals("/api/v2/timers")) return method.equals("GET") || method.equals("POST");
+        if (path.matches("/api/v2/timers/[0-9a-fA-F-]{1,64}")) return method.equals("PUT") || method.equals("DELETE");
         return (method.equals("GET") || method.equals("PUT"))
                 && path.matches("/api/v2/robot(/[A-Za-z0-9_]+)*")
                 || method.equals("GET") && path.equals("/api/v2/valetudo/version")
@@ -57,7 +60,7 @@ final class Api {
                 c.setRequestProperty("Authorization", "Basic "
                         + Base64.getEncoder().encodeToString(t.getBytes(StandardCharsets.UTF_8)));
             }
-            if (method.equals("PUT")) {
+            if (method.equals("PUT") || method.equals("POST")) {
                 byte[] b = (body == null ? "{}" : body).getBytes(StandardCharsets.UTF_8);
                 c.setDoOutput(true);
                 c.setRequestProperty("Content-Type", "application/json");

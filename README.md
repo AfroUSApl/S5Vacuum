@@ -14,6 +14,10 @@ An Android remote for the Roborock S5 Max running [Valetudo](https://valetudo.cl
 |---|---|---|
 | ![Robot menu](docs/robot.png) | ![Joystick and speed](docs/manual-control.png) | ![Wear of brushes, filter and sensors](docs/maintenance.png) |
 
+**Home screen widgets**, in light and dark:
+
+![Four widgets: open the app, Stop/Dock/Find, rooms, and statistics](docs/widgets.png)
+
 *Screenshots show sample data and a made-up home.*
 
 ## Why I made it
@@ -24,12 +28,16 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 
 - **Cleaning:** clean everywhere or only the rooms you pick, in your order, with 1 to 3 passes. Pause, stop, dock, suction, and mop water when the tank is attached
 - **Live map:** rooms, walls, the vacuum and its path, no-go areas and virtual walls. Pinch to zoom, and turn the map to fit a tall screen
+- **Schedules:** clean everywhere or chosen rooms on set days and times, with passes and suction. The vacuum runs them itself, also when the phone is off
 - **Zones:** draw up to 5 cleaning zones, then move and resize them with a finger
 - **Go to:** drop a pin to send the vacuum there, or clean a 1.5 × 1.5 m spot around it
 - **Manual control:** drive with a joystick or buttons, at three speeds
 - **Notifications:** when the vacuum is back on its dock, has stopped, or needs help. While it cleans, the notification has Pause and Dock buttons
 - **Maintenance and statistics:** wear of the brushes, filter and sensors, and the area and time cleaned
-- **Vacuum settings:** carpet mode, volume, do not disturb, and finding the vacuum by sound
+- **Vacuum settings:** name, carpet mode, volume, do not disturb, and finding the vacuum by sound
+- **Home screen widgets:** open the app and see the battery, Stop/Dock/Find, tap a room to clean it, and statistics
+- **Map backup:** save the map as a file or a picture, and put room names, restricted areas and virtual walls back from a file
+- **Theme:** light, dark, or the same as the phone
 - **Updates:** the app finds its own new versions here on GitHub and installs them when you agree. It can also check whether there is a newer Valetudo
 
 ## What you need
@@ -52,6 +60,7 @@ Give the vacuum a fixed address in your router (a static DHCP lease), so the app
 - **Away from home:** use a VPN into your home network. Do not open the vacuum to the internet with port forwarding.
 - **Notifications:** the app watches cleans that you start in it, or that are running when you open it. The phone must stay on home Wi-Fi. If they stop coming, set the app's battery use to **Unrestricted** in Android's settings.
 - **Manual control:** the vacuum is told to stop when you let go, leave the page or close the app. If the connection drops, that message may not arrive, so keep the vacuum in sight and away from stairs.
+- **Schedules and summer time:** Valetudo keeps schedules in UTC. The app moves them when the clocks change, the next time you open it at home.
 - **Room names:** rename rooms in Valetudo's own web page. The app picks the names up.
 
 ## Privacy

@@ -1,5 +1,16 @@
 # Changes
 
+## 0.17 (code 17)
+
+- Settings > Map: save the map as a backup file or as a picture
+- Restore room names, no-go and no-mop areas and virtual walls from a backup file, with a check that the map matches, and undo
+
+## 0.16 (code 16)
+
+- Robot > Schedules: clean everywhere or chosen rooms on the days and at the time you want, with passes and suction
+- The vacuum runs schedules by itself, also when the phone is off
+- Schedules keep their time when summer time starts or ends
+
 ## 0.15 (code 15)
 
 - Four home screen widgets: open the app, Stop/Dock/Find, rooms, and statistics
