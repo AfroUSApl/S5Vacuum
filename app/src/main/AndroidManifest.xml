@@ -10,6 +10,12 @@
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Cleartext is needed: Valetudo serves plain HTTP on the home network. -->
+    <!-- To see whether the developer's other apps are installed (Settings > About). -->
+    <queries>
+        <package android:name="com.afrousapl.chargelab" />
+        <package android:name="com.afrousapl.watch9" />
+        <package android:name="com.afrousapl.polperro30l" />
+    </queries>
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -47,5 +53,6 @@
         <service android:name=".Widgets$Rooms" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
         <service android:name=".WatchService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <receiver android:name=".Updater$Result" android:exported="false" />
+        <receiver android:name=".OtherApps$Result" android:exported="false" />
     </application>
 </manifest>

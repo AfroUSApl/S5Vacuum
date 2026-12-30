@@ -53,6 +53,8 @@ input[type=range]{padding:0;height:44px;margin:0;border:0;background:none;accent
 .plan b{font-size:28px;font-weight:650;line-height:1.2;display:block}.plan small{display:block;color:var(--dim);font-size:14px;overflow-wrap:anywhere}.plan.off b{color:var(--dim)}
 .plan .tog{margin:0;padding:8px 0}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.days button{padding:0;border-radius:12px}.days button[aria-pressed=true]{background:var(--sel);border-color:var(--ac);font-weight:650}
 .card h3{font-size:15px;font-weight:600;color:var(--dim);margin:16px 0 8px}
+.app{padding:16px 0;border-bottom:1px solid var(--line)}.app h3{margin:0 0 4px;font-size:17px;color:var(--tx);font-weight:650}.app p{margin:0 0 6px;font-size:15px}.app small{display:block;font-size:14px;color:var(--dim)}.app small.new{color:var(--ac);font-weight:650}
+.app div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:10px}.app .main{width:auto}
 .setHead{justify-content:flex-start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 16px}
 .card h2{font-size:18px;color:var(--tx);margin:0 0 12px}.card p{margin:0 0 14px;color:var(--dim)}.card p.err{color:var(--bad)}
@@ -152,7 +154,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
   <button data-sub="theme"><span><b>Theme</b><small id="rowTheme"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="update"><span><b>App update</b><small id="rowUp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="val"><span><b>Valetudo update</b><small id="rowVal"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button data-sub="about"><span><b>About</b><small>App, vacuum and Valetudo details</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="about"><span><b>About</b><small>This app, the vacuum, and more apps</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
  </div>
  <section id="sub-files" hidden>
   <div class="card"><h2>Save</h2><p>The backup file holds the map, room names, no-go and no-mop areas and virtual walls.</p>
@@ -196,9 +198,12 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
   <button id="valChk" class="main">Check for Valetudo update</button>
   <button id="valOpen" class="wide" style="margin-top:12px">Open Valetudo in the browser</button>
   <p style="margin:14px 0 0">This only checks. To install, open Valetudo in the browser and use Updater in its menu, with the vacuum on its dock.</p></section>
- <section class="card" id="sub-about" hidden>
+ <section id="sub-about" hidden><div class="card">
   <dl><dt>App</dt><dd>S5 Vacuum <span class="ver"></span></dd><dt>Vacuum</dt><dd id="abModel">Not connected</dd><dt>Valetudo</dt><dd id="abVal">Not connected</dd></dl>
-  <p style="margin:14px 0 0">Talks to the vacuum directly on your home network. No cloud and no account. Not affiliated with Valetudo or Roborock.</p></section>
+  <p style="margin:14px 0 0">Talks to the vacuum directly on your home network. No cloud and no account. Not affiliated with Valetudo or Roborock.</p></div>
+  <div class="card"><h2>More apps</h2><p style="margin:0">Free apps by the same developer.</p><div id="apps"></div>
+   <p style="margin:16px 0 12px">Downloads come from each app's GitHub page and are checked before Android installs them. Android asks you first.</p>
+   <button id="appsChk" class="wide">Check for new versions</button><p id="appsMsg" class="err" role="status" style="margin:12px 0 0" hidden></p></div></section>
 </main>
 <nav aria-label="Main">
  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
@@ -531,6 +536,21 @@ async function restore(){
 async function unrestore(){
   const u=undo;mbBusy=true;drawFiles();try{await putBack(u.areas,u.names);undo=null;$('mbMsg').textContent='The restore was undone.'}catch(e){$('mbMsg').textContent=e.message}
   $('mbMsg').hidden=false;mbBusy=false;M.last=0;pullMap(true);drawFiles()}
+/* ---- More apps: redrawn while something is going on, and when the app comes back from Android's question. ---- */
+let appsTimer=0,appsWas='';
+function drawApps(){
+  clearTimeout(appsTimer);if(sub!=='about'||!visible)return;
+  const raw=Native.apps(),o=JSON.parse(raw);appsTimer=setTimeout(drawApps,o.checking||o.apps.some(a=>a.busy||a.note)?500:2500);if(raw===appsWas)return;appsWas=raw;
+  const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},go=(x,f,c)=>{const b=el('button',x,c);b.onclick=()=>{f();appsWas='';drawApps()};return b};
+  $('appsChk').disabled=!!o.checking;$('appsChk').textContent=o.checking?'Checking…':'Check for new versions';$('appsMsg').textContent=o.problem||'';$('appsMsg').hidden=!o.problem;
+  $('apps').replaceChildren(...o.apps.map(a=>{
+    const d=el('div',null,'app'),b=el('div'),run=k=>()=>Native.app(k,a.id);d.dataset.app=a.id;d.append(el('h3',a.icon+'  '+a.name),el('p',a.about));
+    d.append(el('small',(a.installed?'Installed: '+a.installed:'Not installed')+(a.update?', new version '+a.latest:a.installed&&a.latest?', up to date':a.latest?', newest version '+a.latest:''),a.update?'new':''));if(a.note)d.append(el('small',a.note));
+    if(a.self)b.append(go(a.update?'Update':'App update',()=>showSub('update'),a.update?'main':''));
+    else if(a.busy){const w=el('button','Please wait…');w.disabled=true;b.append(w)}
+    else if(!a.installed||a.update)b.append(go(a.installed?'Update':'Install',run('install'),'main'));
+    if(a.installed&&!a.self&&!a.busy)b.append(go('Open',run('open')));
+    b.append(go('GitHub',run('page')));d.append(b);return d}))}
 function draw(){
   if(sub==='files')drawFiles();
   drawName();
@@ -621,7 +641,7 @@ function showSub(n){
   for(const i in list)$('sub-'+i).hidden=i!==n;
   if(n==='files'){B=null;$('mbMsg').hidden=!undo;drawFiles()}
   if(n==='care'||!n&&p==='robot')loadCare();if(n==='stats')loadStats();if(n==='plan'||!n&&p==='robot')loadPlans();if(n==='options')loadOptions();if(n==='system')loadSystem();if(n==='drive'){drawDrive()}
-  if(n==='update')drawLog(false);
+  if(n==='update')drawLog(false);if(n==='about'){appsWas='';Native.checkApps(false);drawApps()}
   if(n==='val'){$('valMsg').hidden=$('valLog').hidden=true}
   scrollTo(0,0);
 }
@@ -651,6 +671,7 @@ $('dnd').onclick=()=>saveDnd($('dnd').getAttribute('aria-checked')!=='true');$('
 $('planAdd').onclick=()=>editPlan(null);$('plSave').onclick=savePlan;$('plDel').onclick=deletePlan;document.querySelectorAll('[data-what]').forEach(b=>b.onclick=()=>{E.what=b.dataset.what;$('plErr').hidden=true;drawEdit()});
 $('mbSave').onclick=saveBackup;$('mbPic').onclick=savePicture;$('mbOpen').onclick=()=>Native.openFile();$('mbGo').onclick=restore;$('mbNo').onclick=()=>{B=null;$('mbMsg').hidden=true;drawFiles()};$('mbUndo').onclick=unrestore;
 $('mbArea').onclick=()=>{B.doAreas=!B.doAreas;drawFiles()};$('mbNames').onclick=()=>{B.doNames=!B.doNames;drawFiles()};
+$('appsChk').onclick=()=>{Native.checkApps(true);appsWas='';drawApps()};
 $('nameSave').onclick=saveName;document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{Native.setTheme(b.dataset.theme);applyTheme()});
 $('valChk').onclick=valCheck;$('valOpen').onclick=()=>{if(!Native.openRobot())toast('Could not open the vacuum page')};
 $('logMore').onclick=()=>drawLog(true);
@@ -664,7 +685,7 @@ $('save').onclick=()=>{if(!$('addr').value.trim()){$('setErr').textContent='Type
   if(!Native.save($('addr').value,$('user').value,$('pass').value)){$('setErr').textContent='That address is not valid. Example: 192.168.1.50';$('setErr').hidden=false;return}
   loaded=false;S.online=false;M.img=null;M.raw='';M.last=0;Z.list=[];Z.pin=null;S.sel=[];$('st').textContent='Connecting…';$('sub').textContent='';showErr('');document.activeElement.blur();show('home');poll()};
 window.goBack=()=>{if(tab==='home')return false;if(sub&&hasBase()){up();return true}show('home');return true};
-window.appVisible=v=>{visible=v;if(!v)driveLost();else if(sub==='options')loadOptions();else if(sub==='system')loadSystem();if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};
+window.appVisible=v=>{visible=v;if(v&&sub==='about'){appsWas='';setTimeout(drawApps,0)}if(!v)driveLost();else if(sub==='options')loadOptions();else if(sub==='system')loadSystem();if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};
 /* ---- Map. Pixels are map cells; entity points are in cm, so they are divided by pixelSize. ---- */
 const M={turn:Native.mapTurn()&3,img:null,ids:null,box:null,rooms:[],ents:[],px:5,z:1,ox:0,oy:0,last:0,busy:false,raw:''};
 /* Map colours for the dark and the light theme. */

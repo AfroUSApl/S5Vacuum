@@ -65,7 +65,7 @@ Give the vacuum a fixed address in your router (a static DHCP lease), so the app
 
 ## Privacy
 
-The app talks to two places only: your vacuum, and GitHub to look for new versions. You can turn off the automatic check in **Settings → App update**. It sends no usage data, and has no ads or tracking. The vacuum's address and login stay on your phone.
+The app talks to two places only: your vacuum, and GitHub to look for new versions of this app and, when you open **Settings → About**, of my other apps. You can turn off the automatic check in **Settings → App update**. It sends no usage data, and has no ads or tracking. The vacuum's address and login stay on your phone.
 
 ## Build it yourself
 
@@ -78,6 +78,12 @@ gradle assembleDebug
 The APK is then in `app/build/outputs/apk/debug`. The key that signs the releases is not in this repository, so your own build can't update the official app: uninstall one before you install the other.
 
 The screens are one file, [index.html](app/src/main/assets/index.html). The [Java code](app/src/main/java/com/afrousapl/s5vacuum) handles the network, notifications and updates.
+
+## My other apps
+
+- [ChargeLog](https://github.com/AfroUSApl/ChargeLog): charging and battery monitor
+- [Watch9](https://github.com/AfroUSApl/Watch9): companion app for the "Watch 9" smartwatch
+- [Polperro 30L](https://github.com/AfroUSApl/Polperro30L): remote for the Polperro L30 dehumidifier
 
 ## Thanks
 

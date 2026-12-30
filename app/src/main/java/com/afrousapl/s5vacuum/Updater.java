@@ -102,6 +102,10 @@ final class Updater {
                 if (cancelled) throw new Stopped();
                 App.ui.post(() -> { w.noCancel(); w.step("✓  Downloaded, " + size(apk.length) + "\n✓  File checked\nInstalling " + v + "…", "S5 Vacuum closes by itself to finish the update. Android may ask you to confirm first."); });
                 App.prefs(c).edit().putString("newNotes", bullets(o.optString("notes"))).putLong("newCode", o.getLong("versionCode")).commit();
+                w.again = () -> new Thread(() -> {
+                    try { handOver(c, apk, w); }
+                    catch (Exception e) { App.log("! Second try failed: " + e); App.ui.post(() -> w.end("Update failed", reason(e), w.retry)); }
+                }).start();
                 handOver(c, apk, w);
             } catch (Stopped e) {
                 App.log("Update cancelled");
@@ -145,6 +149,16 @@ final class Updater {
         }
         int now = sec >= 120 ? 4 : sec >= 60 ? 3 : sec >= PATIENCE ? 2 : sec >= 10 ? 1 : 0;
         if (now > said) App.log("Install " + id + " still open after " + sec + " s, progress " + Math.round(i.getProgress() * 100) + "%, active " + i.isActive() + (asked ? ", Android asked" : ""));
+        if (!w.inFront()) w.covered++;       // Android or Play Protect is asking something, so it is not stuck
+        if (now >= 2 && said < 2 && !asked && w.again != null && w.covered < 2 && w.inFront()) {
+            // Play Protect can wait for an answer to a question it failed to show. A new install gets past it. Only once, and never when a question was on screen: after the answer the install is still working.
+            Runnable again = w.again; w.again = null; session = -1;
+            App.log("Install " + id + " stuck after " + sec + " s, trying once more");
+            try { c.getPackageManager().getPackageInstaller().abandonSession(id); } catch (RuntimeException e) { App.log("! Could not stop install " + id + ": " + e.getMessage()); }
+            w.step("Android did not finish the install.\nTrying once more…", "Android may ask you to confirm.");
+            again.run();
+            return;
+        }
         if (now >= 2 && said < 2) w.stuck(() -> {
             session = -1;
             try { c.getPackageManager().getPackageInstaller().abandonSession(id); App.log("Install " + id + " stopped by you after " + sec + " s"); } catch (RuntimeException e) { App.log("! Could not stop install " + id + ": " + e.getMessage()); }
@@ -168,7 +182,10 @@ final class Updater {
         private final AlertDialog d;
         private final android.widget.TextView label, detail;
         private final android.widget.ProgressBar bar;
-        Runnable retry;
+        int covered;                 // seconds that something else was on top
+        Runnable retry, again;       // again: the automatic second try, used once
+        /** Nothing from Android or Play Protect is on top of this window. */
+        boolean inFront() { return !gone(a) && d.isShowing() && d.getWindow() != null && d.getWindow().getDecorView().hasWindowFocus(); }
         Popup(Activity a, String title, String what, String more) {
             this.a = a;
             android.widget.LinearLayout l = new android.widget.LinearLayout(a);
@@ -228,7 +245,7 @@ final class Updater {
         @Override public void onReceive(Context c, Intent i) {
             int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE), id = i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1);
             App.log("Android's answer for install " + id + ": " + st + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
-            if (id != session && session != -1) return;      // about an earlier try
+            if (id != session && (session != -1 || st == PackageInstaller.STATUS_FAILURE_ABORTED)) return;      // about an earlier try, which can be reported long after the update worked
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) asked = true; else session = -1;
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT);
