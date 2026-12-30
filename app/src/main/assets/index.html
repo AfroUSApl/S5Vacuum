@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>S5 Vacuum</title>
+<title>Vacuum</title>
 <style>
 :root{--bg:#10181c;--panel:#151f24;--card:#1a262b;--line:#314047;--track:#314047;--tx:#e8f1f2;--dim:#9fb2b8;--ac:#2bb3a3;--on:#06201d;--sel:#17433f;--bad:#ff9a8b;--warn:#ffd166;--mapbg:#0b1114;--press:1.3;color-scheme:dark}
 :root.light{--bg:#f2f5f6;--panel:#ffffff;--card:#eaf0f1;--line:#d3dcdf;--track:#94a5ab;--tx:#14232a;--dim:#53666e;--ac:#0b7a6e;--on:#ffffff;--sel:#cdebe7;--bad:#b3261e;--warn:#8a5a00;--mapbg:#ffffff;--press:.94;color-scheme:light}
@@ -86,7 +86,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
 #toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:528px;margin:auto;background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:12px}
 </style></head><body>
 <main id="home">
- <header><h1>S5 Vacuum</h1></header>
+ <header><h1>Vacuum</h1></header>
  <div class="status" aria-live="polite"><b id="st">Connecting…</b><span id="sub"></span></div>
  <p class="err" id="err" hidden></p>
  <button id="go" disabled>Clean everywhere</button>
@@ -205,7 +205,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
   <button id="valOpen" class="wide" style="margin-top:12px">Open Valetudo in the browser</button>
   <p style="margin:14px 0 0">This only checks. To install, open Valetudo in the browser and use Updater in its menu, with the vacuum on its dock.</p></section>
  <section id="sub-about" hidden><div class="card">
-  <dl><dt>App</dt><dd>S5 Vacuum <span class="ver"></span></dd><dt>Vacuum</dt><dd id="abModel">Not connected</dd><dt>Valetudo</dt><dd id="abVal">Not connected</dd></dl>
+  <dl><dt>App</dt><dd>Vacuum <span class="ver"></span></dd><dt>Model</dt><dd id="abModel">Not connected</dd><dt>Valetudo</dt><dd id="abVal">Not connected</dd></dl>
   <p style="margin:14px 0 0">Talks to the vacuum directly on your home network. No cloud and no account. Not affiliated with Valetudo or Roborock.</p></div>
   <div class="card"><h2>More apps</h2><p style="margin:0">Free apps by the same developer.</p><div id="apps"></div>
    <p style="margin:16px 0 12px">Downloads come from each app's GitHub page and are checked before Android installs them. Android asks you first.</p>
@@ -499,7 +499,7 @@ const common=(a,b)=>{let n=0;const[s,l]=a.size<b.size?[a,b]:[b,a];for(const x of
 async function readAll(){const[map,ar]=await Promise.all([api('GET','/robot/state/map'),can(CVR)?api('GET',CAP+CVR):null]);return{map,areas:cleanAreas(ar)}}
 async function saveBackup(){
   mbBusy=true;drawFiles();
-  try{const a=await readAll();if(!Native.saveFile('S5Vacuum_map_'+day()+'.json','application/json',b64(JSON.stringify({app:'S5 Vacuum',type:'map-backup',version:1,saved:new Date().toISOString(),robot:{name:S.name||'',model:S.model||''},map:a.map,restrictions:a.areas}))))toast('The file could not be saved.')}
+  try{const a=await readAll();if(!Native.saveFile('Vacuum_map_'+day()+'.json','application/json',b64(JSON.stringify({app:'Vacuum',type:'map-backup',version:1,saved:new Date().toISOString(),robot:{name:S.name||'',model:S.model||''},map:a.map,restrictions:a.areas}))))toast('The file could not be saved.')}
   catch(e){toast(e.message||'The map could not be read.')}
   mbBusy=false;drawFiles()}
 async function savePicture(){
@@ -507,14 +507,14 @@ async function savePicture(){
   if(!M.img)return toast('There is no map yet.');
   const c=document.createElement('canvas'),t=M.turn%2,w=t?M.box.h:M.box.w,h=t?M.box.w:M.box.h,k=900/Math.max(w,h),keep=mode;
   try{mode='picture';drawMap(c,view([Math.round(w*k),Math.round(h*k)]),2.4,getComputedStyle(document.documentElement).getPropertyValue('--mapbg').trim())}finally{mode=keep;M.key=null}
-  if(!Native.saveFile('S5Vacuum_map_'+day()+'.png','image/png',c.toDataURL('image/png').split(',')[1]))toast('The picture could not be saved.')}
+  if(!Native.saveFile('Vacuum_map_'+day()+'.png','image/png',c.toDataURL('image/png').split(',')[1]))toast('The picture could not be saved.')}
 window.onSaved=r=>{if(r)toast(r==='ok'?'Saved':'The file could not be saved.')};
 window.onFile=async(text,err)=>{
   B=null;const say=t=>{$('mbMsg').textContent=t;$('mbMsg').hidden=!t};
   if(text===null){if(err)say(err);return drawFiles()}
   mbBusy=true;say('Checking the file…');drawFiles();
   try{
-    let f,areas,old;try{f=JSON.parse(text);if(f.type!=='map-backup'||f.version!==1||!Array.isArray(f.map.layers))throw 0;areas=cleanAreas(f.restrictions);old=roomCells(f.map)}catch(e){throw new Error('This is not a map backup from S5 Vacuum.')}
+    let f,areas,old;try{f=JSON.parse(text);if(f.type!=='map-backup'||f.version!==1||!Array.isArray(f.map.layers))throw 0;areas=cleanAreas(f.restrictions);old=roomCells(f.map)}catch(e){throw new Error('This is not a map backup from this app.')}
     const now=await readAll(),cur=roomCells(now.map),all=l=>{const s=new Set();for(const r of l)for(const x of r.cells)s.add(x);return s},A=all(old),C=all(cur);
     if(!A.size||!C.size)throw new Error(C.size?'The backup has no rooms in it.':'The vacuum has no map yet. Let it map your home first.');
     const match=Math.round(common(A,C)/Math.min(A.size,C.size)*100);

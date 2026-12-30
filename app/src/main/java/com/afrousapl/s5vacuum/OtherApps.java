@@ -31,7 +31,7 @@ final class OtherApps {
     private static final App1[] ALL = {
         new App1("ChargeLog", "ChargeLog", "⚡", "Charging and battery monitor: live watts, real battery health, every charge saved, AirPods battery."),
         new App1("Watch9", "Watch9", "⌚", "Companion app for the \"Watch 9\" smartwatch: health data, reminders and watch faces. No account, no cloud."),
-        new App1("S5Vacuum", "S5 Vacuum", "🧹", "This app. Remote for the Roborock S5 Max running Valetudo, on your home network."),
+        new App1("S5Vacuum", "Vacuum", "🧹", "This app. Remote for robot vacuums running Valetudo, on your home network."),
         new App1("Polperro30L", "Polperro 30L", "💧", "Remote for the Polperro L30 dehumidifier, laid out like its front panel: modes, humidity, schedules. No cloud account."),
     };
     private static volatile boolean checking;
@@ -90,7 +90,7 @@ final class OtherApps {
         App1 a = find(repo);
         if (a == null || a.pkg.equals(act.getPackageName()) || a.busy && !a.asked) return;
         if (!act.getPackageManager().canRequestPackageInstalls()) {
-            new AlertDialog.Builder(act).setTitle("One permission first").setMessage("Android needs your permission before S5 Vacuum can install apps. Turn on \"Allow from this source\", come back and tap Install again.")
+            new AlertDialog.Builder(act).setTitle("One permission first").setMessage("Android needs your permission before Vacuum can install apps. Turn on \"Allow from this source\", come back and tap Install again.")
                     .setPositiveButton("Open settings", (d, i) -> act.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + act.getPackageName()))))
                     .setNegativeButton("Cancel", null).show();
             return;

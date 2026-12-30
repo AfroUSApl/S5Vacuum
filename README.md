@@ -1,8 +1,8 @@
-<img src="docs/icon.png" width="96" alt="S5 Vacuum icon">
+<img src="docs/icon.png" width="96" alt="Vacuum icon">
 
-# S5 Vacuum
+# Vacuum, a remote for robot vacuums with Valetudo
 
-An Android remote for the Roborock S5 Max running [Valetudo](https://valetudo.cloud). It talks to the vacuum directly on your home network. No cloud, no account, no ads.
+An Android app for robot vacuums running [Valetudo](https://valetudo.cloud), made for my Roborock S5 Max. It talks to the vacuum directly on your home network. No cloud, no account, no ads.
 
 **[Download the newest version](../../releases/latest)** · [What's new](CHANGELOG.md)
 
@@ -43,7 +43,7 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 
 ## What you need
 
-- A Roborock S5 Max with Valetudo already installed. This app does not root the vacuum or install Valetudo. See the [Valetudo guide](https://valetudo.cloud/pages/general/getting-started.html)
+- A robot vacuum with Valetudo already installed. Only the Roborock S5 Max is tested, see [Other vacuums](#other-vacuums). This app does not root the vacuum or install Valetudo. See the [Valetudo guide](https://valetudo.cloud/pages/general/getting-started.html)
 - A phone with Android 8 or newer, on the same home network as the vacuum
 
 ### Other vacuums
@@ -73,6 +73,7 @@ Give the vacuum a fixed address in your router (a static DHCP lease), so the app
 - **Notifications:** the app watches cleans that you start in it, or that are running when you open it. The phone must stay on home Wi-Fi. If they stop coming, set the app's battery use to **Unrestricted** in Android's settings.
 - **Manual control:** the vacuum is told to stop when you let go, leave the page or close the app. If the connection drops, that message may not arrive, so keep the vacuum in sight and away from stairs.
 - **Schedules and summer time:** Valetudo keeps schedules in UTC. The app moves them when the clocks change, the next time you open it at home.
+- **Name:** the app was called S5 Vacuum up to v0.19. The download is still `S5Vacuum.apk`, so updates keep working.
 - **Room names:** rename rooms in Valetudo's own web page. The app picks the names up.
 
 ## Privacy

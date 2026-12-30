@@ -42,7 +42,7 @@ final class Updater {
                 App.ui.post(() -> {
                     if (gone(a) || quiet && (popup != null || installing)) return;
                     if (newer) { if (w != null) w.close(); offer(a, o); }
-                    else if (w != null) w.end("You have the newest version", "S5 Vacuum v" + versionName(a) + " is up to date.", null);
+                    else if (w != null) w.end("You have the newest version", "Vacuum v" + versionName(a) + " is up to date.", null);
                 });
             } catch (Exception e) {
                 App.log("! Update check failed: " + e);
@@ -67,20 +67,20 @@ final class Updater {
     private static void offer(Activity a, JSONObject o) {
         if (gone(a) || offer != null && offer.isShowing()) return;
         long n = o.optLong("size", 0);
-        offer = new AlertDialog.Builder(a).setTitle(("S5 Vacuum v" + o.optString("versionName") + " is available"))
+        offer = new AlertDialog.Builder(a).setTitle(("Vacuum v" + o.optString("versionName") + " is available"))
                 .setMessage(("Installed: v" + versionName(a) + (n > 0 ? "  ·  Download: " + size(n) : "") + "\n\nWhat's new") + "\n" + bullets(o.optString("notes")))
                 .setPositiveButton(("Download and install"), (d, i) -> install(a, o)).setNegativeButton(("Later"), null).show();
     }
     private static void install(Activity a, JSONObject o) {
         if (installing || gone(a)) return;
         if (!a.getPackageManager().canRequestPackageInstalls()) {
-            new AlertDialog.Builder(a).setTitle(("One permission first")).setMessage(("Android needs your permission before S5 Vacuum can install its own updates. Turn on \"Allow from this source\", come back and tap Check for updates again."))
+            new AlertDialog.Builder(a).setTitle(("One permission first")).setMessage(("Android needs your permission before Vacuum can install its own updates. Turn on \"Allow from this source\", come back and tap Check for updates again."))
                     .setPositiveButton(("Open settings"), (d, i) -> a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + a.getPackageName()))))
                     .setNegativeButton(("Cancel"), null).show();
             return;
         }
         installing = true; cancelled = false;
-        String v = "S5 Vacuum v" + o.optString("versionName");
+        String v = "Vacuum v" + o.optString("versionName");
         Popup w = popup = new Popup(a, "Updating", "Downloading " + v + "…", "Starting…");
         w.onCancel(() -> cancelled = true);
         w.retry = () -> install(a, o);
@@ -100,7 +100,7 @@ final class Updater {
                 if (!h.toString().equalsIgnoreCase(o.getString("sha256"))) throw new IOException("The download is damaged. Please try again.");
                 Thread.sleep(500);
                 if (cancelled) throw new Stopped();
-                App.ui.post(() -> { w.noCancel(); w.step("✓  Downloaded, " + size(apk.length) + "\n✓  File checked\nInstalling " + v + "…", "S5 Vacuum closes by itself to finish the update. Android may ask you to confirm first."); });
+                App.ui.post(() -> { w.noCancel(); w.step("✓  Downloaded, " + size(apk.length) + "\n✓  File checked\nInstalling " + v + "…", "Vacuum closes by itself to finish the update. Android may ask you to confirm first."); });
                 App.prefs(c).edit().putString("newNotes", bullets(o.optString("notes"))).putLong("newCode", o.getLong("versionCode")).commit();
                 w.again = () -> new Thread(() -> {
                     try { handOver(c, apk, w); }

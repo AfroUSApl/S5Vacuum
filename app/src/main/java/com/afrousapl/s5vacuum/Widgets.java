@@ -110,7 +110,7 @@ public final class Widgets {
             if (k == StatusWidget.class) {
                 v = new RemoteViews(c.getPackageName(), R.layout.widget_status);
                 v.setTextViewText(R.id.line, !online ? "Offline" : bat < 0 ? st : bat + "%");
-                v.setContentDescription(R.id.root, "Open S5 Vacuum. " + line);
+                v.setContentDescription(R.id.root, "Open Vacuum. " + line);
                 v.setOnClickPendingIntent(R.id.root, open(c));
             } else if (k == ButtonsWidget.class) {
                 v = new RemoteViews(c.getPackageName(), R.layout.widget_buttons);
@@ -120,7 +120,7 @@ public final class Widgets {
             } else {
                 boolean rooms = k == RoomsWidget.class;
                 v = new RemoteViews(c.getPackageName(), rooms ? R.layout.widget_rooms : R.layout.widget_stats);
-                v.setTextViewText(R.id.title, name.isEmpty() ? "S5 Vacuum" : name);
+                v.setTextViewText(R.id.title, name.isEmpty() ? "Vacuum" : name);
                 v.setTextViewText(R.id.line, line);
                 v.setOnClickPendingIntent(rooms ? R.id.head : R.id.root, open(c));
                 if (rooms) {

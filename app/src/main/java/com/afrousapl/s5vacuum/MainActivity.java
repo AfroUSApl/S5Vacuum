@@ -243,7 +243,7 @@ public class MainActivity extends Activity {
             if (!WatchService.wants(a, "done") && !WatchService.wants(a, "help")) WatchService.stop(a);
         }
         @JavascriptInterface public void allowNotes() { runOnUiThread(() -> askNotifications()); }
-        @JavascriptInterface public void testNote() { WatchService.alert(MainActivity.this, "Test from S5 Vacuum", "Notifications are working."); }
+        @JavascriptInterface public void testNote() { WatchService.alert(MainActivity.this, "Test from Vacuum", "Notifications are working."); }
 
         /** Opens the vacuum's own web page in the browser. */
         @JavascriptInterface public boolean openRobot() {

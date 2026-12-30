@@ -47,7 +47,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VER }}-build${{ github.run_number }}
-          name: S5 Vacuum v${{ env.VER }} (build ${{ github.run_number }})
+          name: Vacuum v${{ env.VER }} (build ${{ github.run_number }})
           make_latest: true
           files: |
             S5Vacuum.apk

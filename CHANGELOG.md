@@ -1,5 +1,10 @@
 # Changes
 
+## 0.20 (code 20)
+
+- New name: Vacuum, because it is not only for one model. It was S5 Vacuum
+- Nothing else changes: your settings, widgets and updates stay as they are
+
 ## 0.19 (code 19)
 
 - For other vacuums with Valetudo, not tested on real ones yet:
