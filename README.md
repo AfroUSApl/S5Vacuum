@@ -73,7 +73,7 @@ Give the vacuum a fixed address in your router (a static DHCP lease), so the app
 - **Notifications:** the app watches cleans that you start in it, or that are running when you open it. The phone must stay on home Wi-Fi. If they stop coming, set the app's battery use to **Unrestricted** in Android's settings.
 - **Manual control:** the vacuum is told to stop when you let go, leave the page or close the app. If the connection drops, that message may not arrive, so keep the vacuum in sight and away from stairs.
 - **Schedules and summer time:** Valetudo keeps schedules in UTC. The app moves them when the clocks change, the next time you open it at home.
-- **Name:** the app was called S5 Vacuum up to v0.19. The download is still `S5Vacuum.apk`, so updates keep working.
+- **Old name:** the app and this page used to be called S5 Vacuum (S5Vacuum). Old links still work, and if you have an older version it updates to this one as usual. The file is still called `S5Vacuum.apk`, so that those updates keep working.
 - **Room names:** rename rooms in Valetudo's own web page. The app picks the names up.
 
 ## Privacy
@@ -85,6 +85,8 @@ The app talks to two places only: your vacuum, and GitHub to look for new versio
 You need JDK 17, the Android SDK and Gradle 8.11:
 
 ```bash
+git clone https://github.com/AfroUSApl/Vacuum.git
+cd Vacuum
 gradle assembleDebug
 ```
 
