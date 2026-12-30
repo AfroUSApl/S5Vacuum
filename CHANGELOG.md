@@ -1,5 +1,12 @@
 # Changes
 
+## 0.19 (code 19)
+
+- For other vacuums with Valetudo, not tested on real ones yet:
+- Robot > Dock: empty the dustbin, wash and dry the mop, and see the water tanks and dust bag
+- Vacuum and mop modes on Home and in schedules
+- Manual control for older models that only move in short steps
+
 ## 0.18 (code 18)
 
 - Settings > About shows my other free apps, ChargeLog, Watch9 and Polperro 30L, and can install, update and open them

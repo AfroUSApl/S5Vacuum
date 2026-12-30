@@ -94,6 +94,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  <section id="roomBox" hidden><div class="head"><h2>Rooms, cleaned in the order you tap</h2><button id="clear" hidden>Clear</button></div>
   <div class="rooms" id="rooms"></div></section>
  <section id="passBox" hidden><h2>Passes per room</h2><div class="chips" id="passes"></div></section>
+ <section id="modeBox" hidden><h2>Mode</h2><div class="chips" id="modes"></div></section>
  <section id="fanBox" hidden><h2>Suction</h2><div class="chips" id="fan"></div></section>
  <section id="waterBox" hidden><h2>Mop water</h2><div class="chips" id="water"></div></section>
 </main>
@@ -110,6 +111,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  <div class="list" id="robotList">
   <button data-sub="drive"><span><b>Manual control</b><small>Drive with a joystick or buttons</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="plan"><span><b>Schedules</b><small id="rowPlan">Clean on days and times you choose</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="dock" id="dockRow" hidden><span><b>Dock</b><small id="rowDock"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="options"><span><b>Options</b><small>Locate robot, carpet mode</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="system"><span><b>System options</b><small>Volume, do not disturb</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="care"><span><b>Maintenance</b><small id="rowCare">Brushes, filter and sensors</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -117,20 +119,24 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
  </div>
  <section id="sub-drive" hidden>
   <button id="drOn" class="wide tog card" role="switch" aria-checked="false" style="margin:0 0 12px;padding:14px 16px"><span>Enable manual control<small id="drMsg" role="status"></small></span><i></i></button>
-  <div class="seg" role="group" aria-label="Control type"><button data-ctl="stick">Joystick</button><button data-ctl="pad">Buttons</button></div>
+  <div class="seg" id="drKind" role="group" aria-label="Control type"><button data-ctl="stick">Joystick</button><button data-ctl="pad">Buttons</button></div>
   <div id="drArea"><div id="stick" role="application" aria-label="Joystick. Drag to drive, let go to stop."><i></i></div>
    <div id="pad" hidden><button data-go="1,0" style="grid-area:u" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button><button data-go="0,-1" style="grid-area:l" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M5 4v6h6M5.500 10a8 8 0 1 1-1 6"/></svg></button><button data-go="0,1" style="grid-area:r" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M19 4v6h-6M18.500 10a8 8 0 1 0 1 6"/></svg></button><button data-go="-1,0" style="grid-area:d" aria-label="Backward"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></svg></button></div></div>
-  <h2>Speed</h2><div class="seg" role="group" aria-label="Speed"><button data-spd="0.35">Slow</button><button data-spd="0.65">Medium</button><button data-spd="1">Fast</button></div>
+  <div id="drSpeed"><h2>Speed</h2><div class="seg" role="group" aria-label="Speed"><button data-spd="0.35">Slow</button><button data-spd="0.65">Medium</button><button data-spd="1">Fast</button></div></div>
   <button id="drDock" class="wide" style="margin-top:12px">Send to dock</button></section>
  <section id="sub-plan" hidden><p id="planMsg" role="status" style="color:var(--dim)"></p><div id="planList"></div><button id="planAdd" class="main wide">+ Add schedule</button></section>
  <section id="sub-planEdit" hidden>
   <div class="card"><label>Start time<input id="plTime" type="time"></label><h3>Days</h3><div class="days" id="plDays" role="group" aria-label="Days"></div></div>
   <div class="card"><h2>What to clean</h2><div class="seg" role="group" aria-label="What to clean"><button data-what="all">Everywhere</button><button data-what="rooms">Rooms</button></div>
    <div id="plRoomBox" hidden><h3 id="plRoomHint"></h3><div class="rooms" id="plRooms"></div><h3>Passes per room</h3><div class="chips" id="plPass"></div></div></div>
+  <div class="card" id="plModeBox"><h2>Mode</h2><div class="chips" id="plMode"></div></div>
   <div class="card" id="plFanBox"><h2>Suction</h2><div class="chips" id="plFan"></div><p style="margin:14px 0 0">A suction you pick here stays on after the clean.</p></div>
   <div class="card"><label style="margin:0">Name (optional)<input id="plName" maxlength="24" autocomplete="off"></label></div>
   <p class="err" id="plErr" role="alert" hidden></p>
   <button id="plSave" class="main wide">Save schedule</button><button id="plDel" class="wide" style="margin-top:12px;color:var(--bad)">Delete schedule</button></section>
+ <section id="sub-dock" hidden><div class="card"><p id="dkMsg" role="status" style="color:var(--tx)"></p><dl id="dkParts" style="margin-bottom:14px"></dl>
+  <div id="dkBtns" style="display:grid;gap:12px"><button id="dkEmpty">Empty the dustbin</button><button id="dkWash"></button><button id="dkDry"></button></div>
+  <p style="margin:14px 0 0">The developer has no dock like this, so these buttons are not tested on a real one yet.</p></div></section>
  <section id="sub-options" hidden>
   <div class="card opt"><div><b>Locate robot</b><small>The vacuum plays a sound so you can find it</small></div><button id="opFind">Play</button></div>
   <button id="opCarpet" class="wide tog card" role="switch" style="margin:0;padding:14px 16px"><span>Carpet mode<small>More suction when the vacuum is on a carpet</small></span><i></i></button>
@@ -215,7 +221,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
 <script>
 const $=i=>document.getElementById(i),CAP='/robot/capabilities/';
 let seq=0,wait={},timer,visible=true,polling=false,loaded=false,busy=false;
-let S={online:false,status:'',flag:'none',caps:[],rooms:[],sel:[],passes:1,maxPasses:1,order:false,fan:[],water:[],fanNow:'',waterNow:'',tank:false};
+let S={online:false,status:'',flag:'none',caps:[],rooms:[],sel:[],passes:1,maxPasses:1,order:false,fan:[],water:[],modes:[],modeNow:'',parts:[],dock:'',mop:false,fanNow:'',waterNow:'',tank:false};
 window.onReply=(id,code,body)=>{const w=wait[id];if(w){delete wait[id];w({code,body})}};
 const raw=(m,p,b)=>new Promise(r=>{const id=++seq;wait[id]=r;Native.request(id,m,'/api/v2'+p,b?JSON.stringify(b):'')});
 async function api(m,p,b){
@@ -346,19 +352,22 @@ function drawNotes(){const n=JSON.parse(Native.notes());$('noteOff').hidden=n.al
   $('rowNotes').textContent=!n.done&&!n.help?'Off':!n.allowed?'Blocked by Android':n.done&&n.help?'Finished and needs help':n.done?'Finished only':'Needs help only'}
 /* ---- Manual control. Valetudo wants a new movement 4 times a second, and a zero to stop. ---- */
 const HR='HighResolutionManualControlCapability',D={on:false,busy:false,v:0,a:0,spd:.35,ctl:'stick',timer:0,sending:false,again:false,ptr:null};
-const vec=(v,a)=>api('PUT',CAP+HR,{action:'move',vector:{velocity:v,angle:a}});
+/* Older models only know four short steps and have no stop command. Enabling again sets the speed to zero (Dreame) or does nothing (Viomi, which stops when no more steps come). */
+const STEP='ManualControlCapability',steps=()=>S.caps.length>0&&!S.caps.includes(HR)&&S.caps.includes(STEP),DC=()=>CAP+(steps()?STEP:HR);
+const vec=(v,a)=>{if(!steps())return api('PUT',CAP+HR,{action:'move',vector:{velocity:v,angle:a}});
+  const c=v>0?'forward':v<0?'backward':a>0?'rotate_clockwise':a<0?'rotate_counterclockwise':'';return api('PUT',CAP+STEP,c?{action:'move',movementCommand:c}:{action:'enable'})};
 function drawDrive(){
-  const has=!S.caps.length||S.caps.includes(HR),blocked=!D.on&&(moving()||S.status==='paused');
+  const old=steps(),has=!S.caps.length||S.caps.includes(HR)||old,blocked=!D.on&&(moving()||S.status==='paused');
   $('drOn').setAttribute('aria-checked',D.on);$('drOn').disabled=!S.online||!has||D.busy||blocked;$('sub-drive').classList.toggle('driving',D.on);
-  $('drMsg').textContent=!S.online?'Not connected to the vacuum.':!has?'This vacuum cannot be driven by hand.':D.on?'Let go to stop. Watch out for stairs.':blocked?'The vacuum is busy. Stop it on Home or send it to the dock first.':'Keep the vacuum in sight while you drive.';
+  $('drMsg').textContent=!S.online?'Not connected to the vacuum.':!has?'This vacuum cannot be driven by hand.':D.on?(old?'Let go to stop. Not tested on this model yet, so keep it away from stairs.':'Let go to stop. Watch out for stairs.'):blocked?'The vacuum is busy. Stop it on Home or send it to the dock first.':'Keep the vacuum in sight while you drive.';
   document.querySelectorAll('[data-ctl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ctl===D.ctl));document.querySelectorAll('[data-spd]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.spd===D.spd));
-  $('stick').hidden=D.ctl!=='stick';$('pad').hidden=D.ctl!=='pad';document.querySelectorAll('#pad button').forEach(b=>b.disabled=!D.on);$('drDock').disabled=!S.online||busy}
+  if(old)D.ctl='pad';$('drKind').hidden=$('drSpeed').hidden=old;$('stick').hidden=D.ctl!=='stick';$('pad').hidden=D.ctl!=='pad';document.querySelectorAll('#pad button').forEach(b=>b.disabled=!D.on);$('drDock').disabled=!S.online||busy}
 async function driveOn(){if(D.on||D.busy)return;D.busy=true;drawDrive();
-  try{await api('PUT',CAP+HR,{action:'enable'});if(sub==='drive'&&visible)D.on=true;else api('PUT',CAP+HR,{action:'disable'}).catch(()=>{})}catch(e){toast(e.message)}
+  try{await api('PUT',DC(),{action:'enable'});if(sub==='drive'&&visible)D.on=true;else api('PUT',DC(),{action:'disable'}).catch(()=>{})}catch(e){toast(e.message)}
   D.busy=false;drawDrive()}
 function rest(){D.v=D.a=0;D.ptr=null;$('stick').firstElementChild.style.transform='';document.querySelectorAll('#pad .on').forEach(b=>b.classList.remove('on'))}
 async function driveOff(){if(!D.on)return;rest();clearInterval(D.timer);D.timer=0;D.on=false;D.again=false;drawDrive();
-  for(let i=0;i<5;i++)try{await vec(0,0);await api('PUT',CAP+HR,{action:'disable'});break}catch(e){if(i===4)toast('Could not reach the vacuum to stop it. Use the button on the vacuum.');await new Promise(r=>setTimeout(r,300))}
+  for(let i=0;i<5;i++)try{await vec(0,0);await api('PUT',DC(),{action:'disable'});break}catch(e){if(i===4)toast('Could not reach the vacuum to stop it. Use the button on the vacuum.');await new Promise(r=>setTimeout(r,300))}
   setTimeout(poll,500)}
 /* The app went to the background: Android has already stopped the vacuum itself. */
 function driveLost(){rest();clearInterval(D.timer);D.timer=0;D.on=D.again=false;drawDrive()}
@@ -441,7 +450,7 @@ function drawPlans(err){
   $('planAdd').disabled=!!err;
   $('planList').replaceChildren(...plans.map(p=>{const t=toHere(p),c=el('div',null,'card plan'+(p.enabled?'':' off')),o=el('button',null,'open'),s=el('button',null,'tog');
     const rooms=p.action.type==='segment_cleanup'?p.action.params.segment_ids||[]:null,fan=(p.pre_actions||[]).find(x=>x.type==='fan_speed_control');
-    const what=[rooms?rooms.map(roomName).join(', '):'Everywhere',rooms&&p.action.params.iterations>1?p.action.params.iterations+' passes':'',fan?'suction '+fan.params.value:''].filter(Boolean).join(' · ');
+    const what=[rooms?rooms.map(roomName).join(', '):'Everywhere',rooms&&p.action.params.iterations>1?p.action.params.iterations+' passes':'',(m=>m?modeName(m.params.value).toLowerCase():'')((p.pre_actions||[]).find(x=>x.type==='operation_mode_control')),fan?'suction '+fan.params.value:''].filter(Boolean).join(' · ');
     o.append(el('b',clock(t)),el('small',(p.label?p.label+' · ':'')+daysText(t.dow)),el('small',what));o.onclick=()=>editPlan(p);
     s.setAttribute('role','switch');s.setAttribute('aria-checked',!!p.enabled);s.setAttribute('aria-label','Schedule at '+clock(t));s.append(el('i'));s.disabled=planBusy;
     s.onclick=async()=>{planBusy=true;drawPlans();try{await api('PUT','/timers/'+p.id,body(p,{hour:p.hour,minute:p.minute,dow:p.dow},!p.enabled))}catch(e){toast(e.message)}planBusy=false;loadPlans()};
@@ -449,7 +458,7 @@ function drawPlans(err){
 }
 function editPlan(p){
   const t=p?toHere(p):{hour:9,minute:0,dow:[1,2,3,4,5]},a=p?p.action:{type:'full_cleanup',params:{}},fan=p&&(p.pre_actions||[]).find(x=>x.type==='fan_speed_control');
-  E={p,dow:[...t.dow],what:a.type==='segment_cleanup'?'rooms':'all',rooms:[...(a.params&&a.params.segment_ids||[])],passes:a.params&&a.params.iterations||1,fan:fan?fan.params.value:''};
+  E={p,dow:[...t.dow],what:a.type==='segment_cleanup'?'rooms':'all',rooms:[...(a.params&&a.params.segment_ids||[])],passes:a.params&&a.params.iterations||1,fan:fan?fan.params.value:'',mode:((p&&p.pre_actions||[]).find(x=>x.type==='operation_mode_control')||{params:{value:''}}).params.value};
   showSub('planEdit');planAsk=false;$('robotTitle').textContent=p?'Edit schedule':'New schedule';$('plTime').value=clock(t);$('plName').value=p&&p.label||'';$('plErr').hidden=true;$('plDel').hidden=!p;drawEdit()}
 function drawEdit(){
   const mk=(txt,on,f)=>{const b=document.createElement('button');b.textContent=txt;b.setAttribute('aria-pressed',on);b.onclick=()=>{f();$('plErr').hidden=true;drawEdit()};return b},flip=(l,x)=>{const k=l.indexOf(x);k>=0?l.splice(k,1):l.push(x)};
@@ -461,11 +470,12 @@ function drawEdit(){
   $('plRooms').replaceChildren(...ids.map(id=>{const k=E.rooms.indexOf(id),b=mk(roomName(id),k>=0,()=>flip(E.rooms,id));if(k>=0){b.style.cssText='background:var(--sel);border-color:var(--ac)';const i=document.createElement('i');i.textContent=k+1;b.append(i)}return b}));
   $('plPass').replaceChildren(...Array.from({length:Math.max(S.maxPasses,E.passes)},(_,i)=>mk(i+1+'×',E.passes===i+1,()=>{E.passes=i+1})));
   $('plFanBox').hidden=!S.fan.length;$('plFan').replaceChildren(...['',...S.fan].map(v=>mk(v===''?"Don't change":v==='off'?'Off (mop only)':cap(v),E.fan===v,()=>{E.fan=v})));
+  $('plModeBox').hidden=!S.modes.length;$('plMode').replaceChildren(...['',...S.modes].map(v=>mk(v===''?"Don't change":modeName(v),E.mode===v,()=>{E.mode=v})));
   $('plSave').disabled=$('plDel').disabled=planBusy;$('plDel').textContent=planAsk?'Tap again to delete':'Delete schedule'}
 async function savePlan(){
   const bad=t=>{$('plErr').textContent=t;$('plErr').hidden=!t},v=$('plTime').value;
   if(!v)return bad('Choose a start time.');if(!E.dow.length)return bad('Choose at least one day.');if(E.what==='rooms'&&!E.rooms.length)return bad('Choose at least one room.');bad('');
-  const[hour,minute]=v.split(':').map(Number),other=(E.p&&E.p.pre_actions||[]).filter(x=>x.type!=='fan_speed_control');
+  const[hour,minute]=v.split(':').map(Number),other=(E.p&&E.p.pre_actions||[]).filter(x=>x.type!=='fan_speed_control'&&x.type!=='operation_mode_control');if(E.mode)other.push({type:'operation_mode_control',params:{value:E.mode}});
   const n={label:$('plName').value.trim(),action:E.what==='rooms'?{type:'segment_cleanup',params:{segment_ids:[...E.rooms],iterations:E.passes,custom_order:!!S.order}}:{type:'full_cleanup',params:{}},pre_actions:E.fan?[{type:'fan_speed_control',params:{value:E.fan}},...other]:other};
   const b=body(n,toRobot({hour,minute,dow:E.dow}),E.p?!!E.p.enabled:true);planBusy=true;drawEdit();
   try{await(E.p?api('PUT','/timers/'+E.p.id,b):api('POST','/timers',b));planBusy=false;toast('Schedule saved');showSub('plan')}catch(e){planBusy=false;bad(e.message);drawEdit()}}
@@ -551,7 +561,26 @@ function drawApps(){
     else if(!a.installed||a.update)b.append(go(a.installed?'Update':'Install',run('install'),'main'));
     if(a.installed&&!a.self&&!a.busy)b.append(go('Open',run('open')));
     b.append(go('GitHub',run('page')));d.append(b);return d}))}
+const modeName=m=>({vacuum:'Vacuum',mop:'Mop',vacuum_and_mop:'Vacuum and mop',vacuum_then_mop:'Vacuum, then mop'})[m]||cap(m);
+/* ---- Docks that empty the bin or wash the mop. The same rules as Valetudo's own page for when each button is allowed. ---- */
+const EMPTYC='AutoEmptyDockManualTriggerCapability',WASH='MopDockCleanManualTriggerCapability',DRY='MopDockDryManualTriggerCapability';
+const DOCKSAY={idle:'Ready',pause:'Paused',emptying:'Emptying the dustbin',cleaning:'Washing the mop',drying:'Drying the mop',error:'The dock reports a problem'};
+const PARTSAY={water_tank_clean:'Clean water',water_tank_dirty:'Dirty water',dustbag:'Dust bag',detergent:'Detergent'};
+let dkWait=0;
+function drawDock(){
+  const has=c=>S.caps.includes(c),e=has(EMPTYC),w=has(WASH),d=has(DRY),st=S.dock||'idle',bad=(S.parts||[]).filter(p=>['missing','empty','full'].includes(p[1]));
+  $('dockRow').hidden=!(e||w||d);$('rowDock').textContent=!S.online?'Not connected':bad.length?bad.map(p=>(PARTSAY[p[0]]||cap(p[0]))+': '+p[1]).join(', '):DOCKSAY[st]||cap(st);
+  if(sub!=='dock')return;
+  const home=S.online&&S.status==='docked',wait=busy||Date.now()<dkWait,ok=(...l)=>home&&!wait&&l.includes(st);
+  $('dkMsg').textContent=!S.online?'Not connected to the vacuum.':!home?'The vacuum must be on its dock first.':(DOCKSAY[st]||cap(st))+((w||d)&&!S.mop?'. Attach the mop to wash or dry it.':'');
+  $('dkParts').hidden=!(S.parts||[]).length;$('dkParts').replaceChildren(...(S.parts||[]).flatMap(p=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=PARTSAY[p[0]]||cap(p[0]);b.textContent=p[1]==='ok'?'OK':cap(p[1]);if(['missing','empty','full'].includes(p[1]))b.style.cssText='color:var(--bad);font-weight:650';return[a,b]}));
+  $('dkEmpty').hidden=!e;$('dkWash').hidden=!w;$('dkDry').hidden=!d;$('dkEmpty').disabled=!ok('idle','pause');
+  $('dkWash').disabled=!ok('idle','cleaning','pause')||!S.mop;$('dkWash').textContent=st==='cleaning'?'Stop washing':'Wash the mop';
+  $('dkDry').disabled=!ok('idle','drying','pause')||!S.mop;$('dkDry').textContent=st==='drying'?'Stop drying':'Dry the mop'}
+/* The dock needs a moment to report back, so the buttons rest until its status changes, 25 seconds at most. */
+const dockDo=(c,a,say)=>act(c,{action:a},()=>{dkWait=Date.now()+25000;dkWas=S.dock;toast(say)});let dkWas='';
 function draw(){
+  if(dkWait&&(S.dock!==dkWas||Date.now()>dkWait))dkWait=0;drawDock();
   if(sub==='files')drawFiles();
   drawName();
   if(sub==='drive')drawDrive();
@@ -571,17 +600,21 @@ function draw(){
   chips($('passes'),Array.from({length:S.maxPasses},(_,i)=>i+1),S.passes,v=>v+'×',v=>{S.passes=v;draw()});
   $('fanBox').hidden=!S.fan.length;
   chips($('fan'),S.fan,S.fanNow,v=>v==='off'?'Off (mop only)':cap(v),v=>act('FanSpeedControlCapability/preset',{name:v}));
+  $('modeBox').hidden=!S.modes.length;chips($('modes'),S.modes,S.modeNow,modeName,v=>act('OperationModeControlCapability/preset',{name:v}));
   $('waterBox').hidden=!S.water.length||!S.tank;
   chips($('water'),S.water,S.waterNow,cap,v=>act('WaterUsageControlCapability/preset',{name:v}));
 }
 function readState(a){
-  S.tank=false;
+  S.tank=false;let tankKnown=false;S.mop=false;S.dock='';S.parts=[];
   for(const x of a||[])switch(x.__class){
     case'StatusStateAttribute':{S.status=x.value;S.flag=x.flag;const m=x.error&&x.error.message||x.metaData&&x.metaData.error_description;S.errText=x.value==='error'?(m||'The vacuum reports an error.'):'';break}
     case'BatteryStateAttribute':S.bat=Math.round(x.level);S.batFlag=x.flag;break;
-    case'PresetSelectionStateAttribute':if(x.type==='fan_speed')S.fanNow=x.value;if(x.type==='water_grade')S.waterNow=x.value;break;
-    case'AttachmentStateAttribute':if(x.type==='watertank')S.tank=x.attached;
+    case'PresetSelectionStateAttribute':if(x.type==='fan_speed')S.fanNow=x.value;if(x.type==='water_grade')S.waterNow=x.value;if(x.type==='operation_mode')S.modeNow=x.value;break;
+    case'AttachmentStateAttribute':if(x.type==='watertank'){S.tank=x.attached;tankKnown=true}if(x.type==='mop')S.mop=x.attached;break;
+    case'DockStatusStateAttribute':S.dock=x.value;break;
+    case'DockComponentStateAttribute':S.parts.push([x.type,x.value]);
   }
+  if(!tankKnown)S.tank=true;                 /* models that say nothing about a tank still get the water setting */
 }
 function showErr(t){$('err').textContent=t||'';$('err').hidden=!t}
 async function load(){
@@ -593,7 +626,7 @@ async function load(){
   S.rooms=r||[];S.sel=S.sel.filter(i=>S.rooms.some(x=>x.id===i));
   S.maxPasses=Math.min(3,p&&p.iterationCount&&p.iterationCount.max||1);S.passes=Math.min(S.passes,S.maxPasses);S.order=!!(p&&p.customOrderSupport);
   $('roomBox').querySelector('h2').textContent=S.order?'Rooms, cleaned in the order you tap':'Rooms';
-  S.fan=f||[];S.water=w||[];loaded=true;
+  S.fan=f||[];S.water=w||[];S.modes=await get('OperationModeControlCapability','/presets')||[];loaded=true;
   const soft=p=>api('GET',p).catch(()=>null),[info,v,cu]=await Promise.all([soft('/robot'),soft('/valetudo/version'),soft('/valetudo/config/customizations')]);S.name=cu&&typeof cu.friendlyName==='string'?cu.friendlyName:null;if(sub==='ip'&&document.activeElement!==$('rname'))$('rname').value=S.name||'';
   S.model=info?[info.manufacturer,info.modelName].filter(Boolean).join(' '):'Unknown';S.val=v&&v.release||'Unknown';
   getPlans().then(keepTimes).catch(()=>{});
@@ -631,7 +664,7 @@ const hasBase=()=>!!JSON.parse(Native.settings()).base;
 let tab='home';
 let sub='';
 const SUBS={ip:'Robot IP',notes:'Notifications',files:'Map',theme:'Theme',update:'App update',val:'Valetudo update',about:'About'},
-  RSUBS={drive:'Manual control',plan:'Schedules',planEdit:'Schedule',options:'Options',system:'System options',care:'Maintenance',stats:'Statistics'};
+  RSUBS={drive:'Manual control',dock:'Dock',plan:'Schedules',planEdit:'Schedule',options:'Options',system:'System options',care:'Maintenance',stats:'Statistics'};
 function showSub(n){
   if(n==='ip'){$('rname').value=S.name||'';const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
     $('pass').placeholder=s.hasPass?'Saved. Leave empty to keep it':'';$('setErr').hidden=true}
@@ -640,7 +673,7 @@ function showSub(n){
   $(p+'List').hidden=!!n;$(p+'Back').hidden=!n;$(p+'Title').textContent=list[n]||(p==='robot'?'Robot':'Settings');
   for(const i in list)$('sub-'+i).hidden=i!==n;
   if(n==='files'){B=null;$('mbMsg').hidden=!undo;drawFiles()}
-  if(n==='care'||!n&&p==='robot')loadCare();if(n==='stats')loadStats();if(n==='plan'||!n&&p==='robot')loadPlans();if(n==='options')loadOptions();if(n==='system')loadSystem();if(n==='drive'){drawDrive()}
+  if(n==='care'||!n&&p==='robot')loadCare();if(n==='stats')loadStats();if(n==='plan'||!n&&p==='robot')loadPlans();if(n==='options')loadOptions();if(n==='system')loadSystem();if(n==='drive')drawDrive();if(n==='dock')drawDock();
   if(n==='update')drawLog(false);if(n==='about'){appsWas='';Native.checkApps(false);drawApps()}
   if(n==='val'){$('valMsg').hidden=$('valLog').hidden=true}
   scrollTo(0,0);
@@ -672,6 +705,7 @@ $('planAdd').onclick=()=>editPlan(null);$('plSave').onclick=savePlan;$('plDel').
 $('mbSave').onclick=saveBackup;$('mbPic').onclick=savePicture;$('mbOpen').onclick=()=>Native.openFile();$('mbGo').onclick=restore;$('mbNo').onclick=()=>{B=null;$('mbMsg').hidden=true;drawFiles()};$('mbUndo').onclick=unrestore;
 $('mbArea').onclick=()=>{B.doAreas=!B.doAreas;drawFiles()};$('mbNames').onclick=()=>{B.doNames=!B.doNames;drawFiles()};
 $('appsChk').onclick=()=>{Native.checkApps(true);appsWas='';drawApps()};
+$('dkEmpty').onclick=()=>dockDo(EMPTYC,'trigger','Emptying the dustbin');$('dkWash').onclick=()=>S.dock==='cleaning'?dockDo(WASH,'stop','Stopping'):dockDo(WASH,'start','Washing the mop');$('dkDry').onclick=()=>S.dock==='drying'?dockDo(DRY,'stop','Stopping'):dockDo(DRY,'start','Drying the mop');
 $('nameSave').onclick=saveName;document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{Native.setTheme(b.dataset.theme);applyTheme()});
 $('valChk').onclick=valCheck;$('valOpen').onclick=()=>{if(!Native.openRobot())toast('Could not open the vacuum page')};
 $('logMore').onclick=()=>drawLog(true);

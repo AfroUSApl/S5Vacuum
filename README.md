@@ -38,6 +38,7 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 - **Home screen widgets:** open the app and see the battery, Stop/Dock/Find, tap a room to clean it, and statistics
 - **Map backup:** save the map as a file or a picture, and put room names, restricted areas and virtual walls back from a file
 - **Theme:** light, dark, or the same as the phone
+- **For vacuums that have them (not tested, see below):** emptying the dustbin, washing and drying the mop, vacuum and mop modes, and simple manual control for older models
 - **Updates:** the app finds its own new versions here on GitHub and installs them when you agree. It can also check whether there is a newer Valetudo
 
 ## What you need
@@ -45,7 +46,18 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 - A Roborock S5 Max with Valetudo already installed. This app does not root the vacuum or install Valetudo. See the [Valetudo guide](https://valetudo.cloud/pages/general/getting-started.html)
 - A phone with Android 8 or newer, on the same home network as the vacuum
 
-It is made and tested with an **S5 Max on Valetudo 2026.10.0**. The app only shows what the vacuum says it supports, so other vacuums with Valetudo may work too, but nobody has tested that yet. If you try one, please tell us in an [issue](../../issues).
+### Other vacuums
+
+The app is made and tested with an **S5 Max on Valetudo 2026.10.0**. Valetudo uses the same commands for every vacuum it supports, and the app only shows what yours says it can do, so other models may work too. **No other model has been tested yet.**
+
+> [!WARNING]
+> I don't have a vacuum with these features, so they are **not tested on a real one**. I made them from Valetudo's source code and tried them only on a simulated vacuum:
+>
+> - **Dock:** empty the dustbin, wash and dry the mop, and see the water tanks, dust bag and detergent
+> - **Modes:** vacuum, mop, vacuum and mop, or vacuum then mop, on Home and in schedules
+> - **Simple manual control** for older models (some Viomi and Dreame) that have only four directions. Try it first on an open floor, away from stairs, and stay close to the vacuum
+
+If you try the app with another vacuum, please tell me in an [issue](../../issues) which model it is and what works or doesn't.
 
 ## Install
 

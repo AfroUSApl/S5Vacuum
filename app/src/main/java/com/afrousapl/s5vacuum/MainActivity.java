@@ -48,11 +48,15 @@ public class MainActivity extends Activity {
     /* ---- Manual control: the vacuum keeps doing the last thing it was told, so stopping must not depend on the page. ---- */
     static final String DRIVE = "/api/v2/robot/capabilities/HighResolutionManualControlCapability";
     static final String HALT = "{\"action\":\"move\",\"vector\":{\"velocity\":0,\"angle\":0}}";
-    private volatile boolean driving, shown;
+    /** The older kind, for models without the one above: only short steps. It has no command to stop, but enabling it again sets the speed to zero (Dreame) or does nothing (Viomi). */
+    static final String STEPS = "/api/v2/robot/capabilities/ManualControlCapability";
+    static final String STEPS_HALT = "{\"action\":\"enable\"}";
+    private volatile boolean driving, shown, steps;
     private final Runnable silence = () -> { App.log("! No movement update from the page, stopping"); halt(false); };
 
     /** Follows what the page sends. Returns false for a movement that must not go out any more. */
-    private boolean drive(String body) {
+    private boolean drive(String path, String body) {
+        steps = path.equals(STEPS);
         if (body.contains("\"disable\"")) { driving = false; App.ui.removeCallbacks(silence); return true; }
         if (!shown) return false;
         driving = true;
@@ -65,9 +69,10 @@ public class MainActivity extends Activity {
         String base = prefs.getString("base", null), user = prefs.getString("user", ""), pass = prefs.getString("pass", "");
         App.ui.removeCallbacks(silence);
         if (end) driving = false;
+        String path = steps ? STEPS : DRIVE, stop = steps ? STEPS_HALT : HALT;
         new Thread(() -> {
-            for (int i = 0; i < 4 && Api.call(base, user, pass, "PUT", DRIVE, HALT).code != 200; i++) android.os.SystemClock.sleep(300);
-            if (end) Api.call(base, user, pass, "PUT", DRIVE, "{\"action\":\"disable\"}");
+            for (int i = 0; i < 4 && Api.call(base, user, pass, "PUT", path, stop).code != 200; i++) android.os.SystemClock.sleep(300);
+            for (int i = 0; end && i < 3 && Api.call(base, user, pass, "PUT", path, "{\"action\":\"disable\"}").code != 200; i++) android.os.SystemClock.sleep(300);
         }).start();
     }
 
@@ -144,7 +149,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void request(int id, String method, String path, String body) {
             String base = prefs.getString("base", null);
             String user = prefs.getString("user", ""), pass = prefs.getString("pass", "");
-            if (path.equals(DRIVE) && method.equals("PUT") && !drive(body)) { runOnUiThread(() -> js("onReply(" + id + ",-1,'')")); return; }
+            if ((path.equals(DRIVE) || path.equals(STEPS)) && method.equals("PUT") && !drive(path, body)) { runOnUiThread(() -> js("onReply(" + id + ",-1,'')")); return; }
             pool.execute(() -> {
                 Api.Result r = Api.call(base, user, pass, method, path, body);
                 runOnUiThread(() -> js("onReply(" + id + "," + r.code + "," + JSONObject.quote(r.body) + ")"));
