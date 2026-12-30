@@ -48,9 +48,10 @@ final class OtherApps {
             JSONArray l = new JSONArray();
             for (App1 a : ALL) {
                 // Android does not always say that its question was closed. An install that is gone without an answer was cancelled.
-                if (a.session != -1 && c.getPackageManager().getPackageInstaller().getSessionInfo(a.session) == null && a.asked) { a.session = -1; a.busy = false; a.asked = false; a.note = installed(c, a) == null ? "Not installed" : ""; }
+                boolean gone = a.asked && a.session != -1 && c.getPackageManager().getPackageInstaller().getSessionInfo(a.session) == null;
                 PackageInfo p = installed(c, a);
                 JSONObject n = a.latest;
+                if (gone) { a.session = -1; a.busy = false; a.asked = false; a.note = p == null || n != null && n.optLong("versionCode") > code(p) ? "Install cancelled" : ""; }
                 l.put(new JSONObject().put("id", a.repo).put("name", a.name).put("icon", a.icon).put("about", a.about).put("self", a.pkg.equals(c.getPackageName()))
                         .put("installed", p == null ? "" : p.versionName).put("latest", n == null ? "" : n.optString("versionName"))
                         .put("update", p != null && n != null && n.optLong("versionCode") > code(p)).put("note", a.note).put("busy", a.busy && !a.asked));
@@ -133,7 +134,7 @@ final class OtherApps {
             int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE), id = i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1);
             App1 a = sessions.get(id);
             App.log("Android's answer for " + (a == null ? "an app" : a.name) + " (install " + id + "): " + st + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
-            if (a == null || a.session != id) return;       // about an earlier try
+            if (a == null || a.session != id && a.session != -1) return;       // about an earlier try
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 a.asked = true;
                 a.note = "Android is asking you to confirm";
