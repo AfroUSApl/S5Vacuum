@@ -20,15 +20,14 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Settings > About > More apps: the developer's other apps. Each one publishes the same update.json on GitHub as this app. */
 final class OtherApps {
     private static final class App1 {
-        final String repo, name, icon, pkg, about, apk;
+        final String repo, name, icon, pkg, about;
         JSONObject latest;                       // update.json, once it was read
         volatile String note = "";               // what is happening, or how it ended
         volatile boolean busy, asked;
         volatile int session = -1;
         App1(String repo, String name, String icon, String about) { this.repo = repo; this.name = name; this.icon = icon; this.about = about; 
-            // renamed apps keep their first package name, and this one also its file name, so that updates keep working
+            // renamed apps keep their first package name, because Android sees another name as another app
             pkg = "com.afrousapl." + (repo.equals("ChargeLog") ? "chargelab" : repo.equals("Vacuum") ? "s5vacuum" : repo.toLowerCase(java.util.Locale.ROOT));
-            apk = (repo.equals("Vacuum") ? "S5Vacuum" : repo) + ".apk";
         }
         String file(String f) { return "https://github.com/AfroUSApl/" + repo + "/releases/latest/download/" + f; }
     }
@@ -108,7 +107,7 @@ final class OtherApps {
                 if (old != -1) try { pi.abandonSession(old); } catch (RuntimeException e) { /* already gone */ }
                 JSONObject o = a.latest = info(a);
                 if (o.optLong("size") > 60_000_000) throw new IOException("The file is too big.");
-                byte[] apk = Updater.get(a.file(a.apk), 60_000_000);
+                byte[] apk = Updater.get(a.file(a.repo + ".apk"), 60_000_000);
                 StringBuilder h = new StringBuilder();
                 for (byte b : MessageDigest.getInstance("SHA-256").digest(apk)) h.append(String.format("%02x", b & 255));
                 if (!h.toString().equalsIgnoreCase(o.getString("sha256"))) throw new IOException("The download is damaged. Please try again.");

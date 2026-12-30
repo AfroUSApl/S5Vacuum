@@ -1,5 +1,9 @@
 # Changes
 
+## 0.22 (code 22)
+
+- The download is now called Vacuum.apk. Older versions still update as before
+
 ## 0.21 (code 21)
 
 - The GitHub page is now called Vacuum too, and the app uses the new address for updates. Old links still work

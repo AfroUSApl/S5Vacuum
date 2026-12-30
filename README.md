@@ -61,7 +61,7 @@ If you try the app with another vacuum, please tell me in an [issue](../../issue
 
 ## Install
 
-1. Download `S5Vacuum.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks.
+1. Download `Vacuum.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks.
 2. Open the app and type the vacuum's address, for example `192.168.1.50`. Fill in the username and password only if you set them in Valetudo.
 3. Tap **Save and connect**.
 
@@ -73,7 +73,7 @@ Give the vacuum a fixed address in your router (a static DHCP lease), so the app
 - **Notifications:** the app watches cleans that you start in it, or that are running when you open it. The phone must stay on home Wi-Fi. If they stop coming, set the app's battery use to **Unrestricted** in Android's settings.
 - **Manual control:** the vacuum is told to stop when you let go, leave the page or close the app. If the connection drops, that message may not arrive, so keep the vacuum in sight and away from stairs.
 - **Schedules and summer time:** Valetudo keeps schedules in UTC. The app moves them when the clocks change, the next time you open it at home.
-- **Old name:** the app and this page used to be called S5 Vacuum (S5Vacuum). Old links still work, and if you have an older version it updates to this one as usual. The file is still called `S5Vacuum.apk`, so that those updates keep working.
+- **Old name:** the app and this page used to be called S5 Vacuum (S5Vacuum). Old links still work, and if you have an older version it updates to this one as usual. Each release also has `S5Vacuum.apk`, the same file under its old name, which those older versions need to update.
 - **Room names:** rename rooms in Valetudo's own web page. The app picks the names up.
 
 ## Privacy

@@ -88,7 +88,7 @@ final class Updater {
         long total = o.optLong("size", 0);
         new Thread(() -> {
             try {
-                byte[] apk = get(BASE + "S5Vacuum.apk", 60_000_000, (done, len) -> {
+                byte[] apk = get(BASE + "Vacuum.apk", 60_000_000, (done, len) -> {
                     long all = len > 0 ? len : total;
                     App.ui.post(() -> w.progress(all > 0 ? (int) (done * 100 / all) : -1, size(done) + (all > 0 ? " of " + size(all) + "  ·  " + done * 100 / all + "%" : "")));
                 });
