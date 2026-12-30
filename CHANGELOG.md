@@ -1,5 +1,10 @@
 # Changes
 
+## 0.18 (code 18)
+
+- Settings > About shows my other free apps, ChargeLog, Watch9 and Polperro 30L, and can install, update and open them
+- Updates: if Android gets stuck while installing, the app tries once more by itself, and there is no more false "Not updated" message afterwards
+
 ## 0.17 (code 17)
 
 - Settings > Map: save the map as a backup file or as a picture

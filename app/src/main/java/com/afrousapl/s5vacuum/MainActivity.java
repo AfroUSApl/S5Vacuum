@@ -184,6 +184,17 @@ public class MainActivity extends Activity {
             catch (Exception e) { js(code == SAVE ? "onSaved('failed')" : "onFile(null,'This phone has no file picker.')"); }
         }
 
+        /* More apps */
+        @JavascriptInterface public String apps() { return OtherApps.list(MainActivity.this); }
+        @JavascriptInterface public void checkApps(boolean now) { OtherApps.check(now); }
+        @JavascriptInterface public void app(String what, String id) {
+            runOnUiThread(() -> {
+                if (what.equals("install")) OtherApps.install(MainActivity.this, id);
+                else if (what.equals("open")) OtherApps.open(MainActivity.this, id);
+                else if (what.equals("page")) OtherApps.page(MainActivity.this, id);
+            });
+        }
+
         /** Quarter turns of the map, clockwise. */
         @JavascriptInterface public int mapTurn() { return App.prefs(MainActivity.this).getInt("map_turn", 0); }
         @JavascriptInterface public void setMapTurn(int n) { App.prefs(MainActivity.this).edit().putInt("map_turn", n & 3).apply(); }
