@@ -38,14 +38,12 @@ jobs:
           VER=$(grep versionName app/build.gradle | sed 's/.*"\(.*\)".*/\1/')
           echo "VER=$VER" >> $GITHUB_ENV
           cp app/build/outputs/apk/release/app-release.apk Vacuum.apk
-          cp Vacuum.apk S5Vacuum.apk   # the same file under its old name: versions up to 0.21 look for it when they update
           CODE=$(grep versionCode app/build.gradle | sed 's/[^0-9]//g')
           awk -v c="(code $CODE)" 'index($0,"## ")==1 { if (f) exit; if (index($0,c)) { f=1; next } } f' CHANGELOG.md | sed '/^$/d' > notes.md
           test -s notes.md
           jq -n --argjson code "$CODE" --arg name "$VER" --arg sha "$(sha256sum Vacuum.apk | cut -d' ' -f1)" --rawfile notes notes.md --argjson size "$(stat -c %s Vacuum.apk)" \
             '{versionCode: $code, versionName: $name, sha256: $sha, size: $size, notes: $notes}' > update.json
           cat update.json
-          { cat notes.md; printf '\n**Download `Vacuum.apk`.** `S5Vacuum.apk` is the same file under its old name, for updates from older versions.\n'; } > body.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VER }}-build${{ github.run_number }}
@@ -53,6 +51,5 @@ jobs:
           make_latest: true
           files: |
             Vacuum.apk
-            S5Vacuum.apk
             update.json
-          body_path: body.md
+          body_path: notes.md
