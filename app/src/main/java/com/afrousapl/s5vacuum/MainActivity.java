@@ -256,7 +256,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean openReleases() {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/AfroUSApl/S5Vacuum/releases")));
+                        Uri.parse("https://github.com/AfroUSApl/Vacuum/releases")));
                 return true;
             } catch (Exception e) { return false; }
         }

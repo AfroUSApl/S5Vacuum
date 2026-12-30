@@ -1,5 +1,9 @@
 # Changes
 
+## 0.21 (code 21)
+
+- The GitHub page is now called Vacuum too, and the app uses the new address for updates. Old links still work
+
 ## 0.20 (code 20)
 
 - New name: Vacuum, because it is not only for one model. It was S5 Vacuum

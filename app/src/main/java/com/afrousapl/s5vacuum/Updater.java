@@ -14,7 +14,7 @@ import org.json.JSONObject;
 
 /** Updates the app from its GitHub releases. Android only accepts an APK signed with the same key. */
 final class Updater {
-    private static final String BASE = "https://github.com/AfroUSApl/S5Vacuum/releases/latest/download/";
+    private static final String BASE = "https://github.com/AfroUSApl/Vacuum/releases/latest/download/";
     static final String ACTION = "com.afrousapl.s5vacuum.INSTALL_RESULT";
     private static volatile boolean checking, installing;
 
