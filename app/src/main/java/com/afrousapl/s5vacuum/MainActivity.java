@@ -27,7 +27,12 @@ public class MainActivity extends Activity {
         // Phones stay upright. Tablets follow the way they are held.
         if (getResources().getConfiguration().smallestScreenWidthDp >= 525) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         prefs = getSharedPreferences("robot", MODE_PRIVATE);
-        web = new WebView(this);
+        try { web = new WebView(this); }
+        catch (RuntimeException e) {                // none installed, or it is being updated right now
+            App.log("! No WebView: " + e);
+            Old.needWebView(this, "Android System WebView is missing", "Vacuum uses it to show its screens. Install or turn on Android System WebView, then open Vacuum again.");
+            return;
+        }
         web.getSettings().setJavaScriptEnabled(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
@@ -41,11 +46,12 @@ public class MainActivity extends Activity {
         Updater.whatsNew(this);
     }
 
-    @Override protected void onResume() { super.onResume(); shown = true; web.onResume(); js("window.appVisible&&appVisible(true)"); Updater.check(this, true); }
-    @Override protected void onPause() { shown = false; if (driving) halt(true); js("window.appVisible&&appVisible(false)"); web.onPause(); Widgets.refresh(this); super.onPause(); }
-    @Override protected void onDestroy() { pool.shutdownNow(); web.destroy(); web = null; super.onDestroy(); }
+    @Override protected void onResume() { super.onResume(); if (web == null) return; shown = true; web.onResume(); js("window.appVisible&&appVisible(true)"); Updater.check(this, true); }
+    @Override protected void onPause() { shown = false; if (web == null) { super.onPause(); return; } if (driving) halt(true); js("window.appVisible&&appVisible(false)"); web.onPause(); Widgets.refresh(this); super.onPause(); }
+    @Override protected void onDestroy() { pool.shutdownNow(); if (web != null) web.destroy(); web = null; super.onDestroy(); }
 
     @Override public void onBackPressed() {
+        if (web == null) { finish(); return; }
         web.evaluateJavascript("window.goBack?goBack():false", r -> { if (!"true".equals(r)) finish(); });
     }
 
@@ -93,6 +99,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
+        if (web == null) return;
         bars();
         js("window.applyTheme&&applyTheme()");
     }

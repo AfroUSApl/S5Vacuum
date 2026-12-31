@@ -109,6 +109,7 @@ final class OtherApps {
                 StringBuilder h = new StringBuilder();
                 for (byte b : MessageDigest.getInstance("SHA-256").digest(apk)) h.append(String.format("%02x", b & 255));
                 if (!h.toString().equalsIgnoreCase(o.getString("sha256"))) throw new IOException("The download is damaged. Please try again.");
+                if (!Old.fits(c, apk)) throw new IOException("Needs a newer Android version than this device has");
                 a.note = "Installing…";
                 PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 sp.setAppPackageName(a.pkg);     // Android refuses the file if it holds a different app

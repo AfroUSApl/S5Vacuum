@@ -74,13 +74,24 @@ final class Old {
             if ("\"function\"".equals(r) || a.isFinishing()) return;
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/(\\d+)").matcher(w.getSettings().getUserAgentString());
             App.log("! The WebView is too old: " + w.getSettings().getUserAgentString());
-            new AlertDialog.Builder(a).setTitle("Android System WebView is too old")
-                    .setMessage("Vacuum uses it to show its screens" + (m.find() ? ", and this device has version " + m.group(1) : "") + ". Update Android System WebView to version 95 or newer, then open Vacuum again.")
-                    .setPositiveButton("Find the update", (d, i) -> {
-                        try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))); }
-                        catch (Exception e) { try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.webview"))); } catch (Exception x) { App.log("! No store: " + x); } }
-                    }).setNegativeButton("Close", null).show();
+            needWebView(a, "Android System WebView is too old", "Vacuum uses it to show its screens" + (m.find() ? ", and this device has version " + m.group(1) : "") + ". Update Android System WebView to version 95 or newer, then open Vacuum again.");
         });
+    }
+    static void needWebView(Activity a, String title, String text) {
+        new AlertDialog.Builder(a).setTitle(title).setMessage(text).setPositiveButton("Find it", (d, i) -> {
+            for (String u : new String[]{"market://details?id=", "https://play.google.com/store/apps/details?id="})
+                try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u + "com.google.android.webview"))); return; } catch (Exception e) { App.log("! No store: " + e); }
+        }).setNegativeButton("Close", null).show();
+    }
+
+    /** Android 6 and 7 only say "problem parsing the package" about an app made for newer versions, so this looks first. */
+    static boolean fits(Context c, byte[] apk) {
+        if (Build.VERSION.SDK_INT >= 26) return true;
+        java.io.File f = new java.io.File(c.getCacheDir(), "look.apk");
+        try {
+            try (java.io.OutputStream o = new java.io.FileOutputStream(f)) { o.write(apk); }
+            return c.getPackageManager().getPackageArchiveInfo(f.getPath(), 0) != null;
+        } catch (Exception e) { return true; } finally { f.delete(); }
     }
     private Old() {}
 }
