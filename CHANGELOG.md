@@ -1,5 +1,12 @@
 # Changes
 
+## 0.25 (code 25)
+
+- A small picture of the vacuum on Home. The app picks one that fits your model, or choose another in Settings > Appearance
+- Use a photo of your own vacuum instead. It stays on your device
+- The picture shows when the vacuum is cleaning, charging or needs help
+- Settings > Theme is now called Appearance
+
 ## 0.24 (code 24)
 
 - Three map views for a tablet held sideways: Full map, Panel and Classic. Switch with the button on the map, or in Settings > Theme
