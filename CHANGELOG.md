@@ -1,5 +1,12 @@
 # Changes
 
+## 0.24 (code 24)
+
+- Three map views for a tablet held sideways: Full map, Panel and Classic. Switch with the button on the map, or in Settings > Theme
+- Full map: the map fills the screen. Drag it, or pinch it smaller, to reach what is behind the buttons, or hide the buttons
+- Panel: rooms in order, passes and suction beside the map
+- Fixed: a tap right after swiping over the map could be ignored
+
 ## 0.23 (code 23)
 
 - Works on Android 6 and 7 too, so an old tablet can control the vacuum. It needs Android System WebView 95 or newer

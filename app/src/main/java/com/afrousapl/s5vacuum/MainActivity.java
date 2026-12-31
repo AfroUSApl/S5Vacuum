@@ -216,6 +216,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public int mapTurn() { return App.prefs(MainActivity.this).getInt("map_turn", 0); }
         @JavascriptInterface public void setMapTurn(int n) { App.prefs(MainActivity.this).edit().putInt("map_turn", n & 3).apply(); }
 
+        /** How the map looks on a tablet held sideways: full, panel or split. */
+        @JavascriptInterface public String mapView() { return App.prefs(MainActivity.this).getString("map_view", "full"); }
+        @JavascriptInterface public void setMapView(String v) { if (v.matches("full|panel|split")) App.prefs(MainActivity.this).edit().putString("map_view", v).apply(); }
+
         /** The password itself is never handed back to the page. */
         @JavascriptInterface public String settings() {
             try {
