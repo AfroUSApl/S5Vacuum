@@ -48,7 +48,7 @@ if api>=33:
     sh(f'am start -n {P}/.MainActivity');time.sleep(9);shot('p_home');tap('Change the picture');time.sleep(2);sh('input swipe 500 1600 500 700');time.sleep(1.5);shot('p_set');tap('Use my own photo');time.sleep(5);shot('p_pick')
     t=text();print(t[:25])
     if not any('vacphoto' in q for q in t):
-        tapre('Show roots');time.sleep(1.5);tapre('Downloads');time.sleep(3)
+        tap('Show roots');time.sleep(1.5);tap('Downloads');time.sleep(4)
     tap('vacphoto.jpg, [^"]*');time.sleep(5);shot('p_done');n=sh(f'run-as {P} ls -l files/vacuum.jpg');check('photo chosen',' files/vacuum.jpg' in n and 'No such' not in n,n);tap('Home');time.sleep(2);shot('p_home2')
 l=sh('logcat -d');k=[b for b in l.split('FATAL EXCEPTION')[1:] if P in b[:400]];check('no crash',not k,k[0][:1500] if k else '')
 print('RESULT',bad or 'all passed');_exit(bool(bad))
