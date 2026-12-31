@@ -18,14 +18,18 @@ def note(w,s=40):
 _exit=sys.exit
 crash=lambda:[print('FATAL',x[:1500],flush=True) for x in sh('logcat -d').split('FATAL EXCEPTION')[1:3]]
 def stop(c=0):
+    print('PROC',*[x for x in sh('logcat -b all -d').splitlines() if any(k in x for k in('has died','am_proc_died','am_crash','WATCHDOG','Fatal signal','am_kill','am_wtf','lowmemory','>>> '))][:25],sep='\nPROC ')
     crash();print('RESULT',bad or c);_exit(c)
 sys.exit=stop
+def text():
+    sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml');return re.findall(r'(?:text|content-desc)="([^"]+)"',x)+re.findall(r"(?:text|content-desc)='([^']+)'",x)
 def tapre(r):
     for _ in range(12):
         sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml');m=re.search(r'text="('+r+r')"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x,re.I)
         if m:a=list(map(int,m.groups()[1:]));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');time.sleep(1.5);return True
         time.sleep(1.5)
     check('tap '+r,False,re.findall(r'text="([^"]+)"',x)[:20]);return False
+print('PROC0',sh('service list').count('activity'),sh('pm list packages webview'),sh('cat /proc/meminfo | head -2'))
 sh('input keyevent 82; svc power stayon true')
 sh(f'am start -n {P}/.MainActivity');time.sleep(12);[print('FATAL',x[:1500],flush=True) for x in sh('logcat -d').split('FATAL EXCEPTION')[1:3]];crash();shot(f'a{api}_app');t=text();print(t)
 if any('is available' in x for x in t):tap('LATER' if 'LATER' in t else 'Later');shot(f'a{api}_app2');t=text();print(t)
