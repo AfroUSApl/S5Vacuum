@@ -24,11 +24,15 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Phones stay upright. Tablets follow the way they are held.
+        if (getResources().getConfiguration().smallestScreenWidthDp >= 525) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         prefs = getSharedPreferences("robot", MODE_PRIVATE);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @SuppressWarnings("deprecation") @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; }     // Android 6
+            @Override public void onPageFinished(WebView v, String url) { if (web != null) Old.checkWebView(MainActivity.this, v); }
         });
         web.addJavascriptInterface(new Bridge(), "Native");
         setContentView(web);
@@ -83,7 +87,8 @@ public class MainActivity extends Activity {
         int bg = Color.parseColor(dark ? "#10181C" : "#F2F5F6"), nav = Color.parseColor(dark ? "#151F24" : "#FFFFFF");
         web.setBackgroundColor(bg);
         getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(nav);
+        // Before Android 8 the system buttons are always white
+        getWindow().setNavigationBarColor(dark || android.os.Build.VERSION.SDK_INT >= 26 ? nav : Color.BLACK);
         getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) {
@@ -135,7 +140,7 @@ public class MainActivity extends Activity {
         } else openNotificationSettings();
     }
     private void openNotificationSettings() {
-        try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())); }
+        try { startActivity(Old.noteSettings(this)); }
         catch (Exception e) { App.log("! No notification settings: " + e); }
     }
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
@@ -191,7 +196,7 @@ public class MainActivity extends Activity {
 
         /* More apps */
         @JavascriptInterface public String apps() { return OtherApps.list(MainActivity.this); }
-        @JavascriptInterface public void checkApps(boolean now) { OtherApps.check(now); }
+        @JavascriptInterface public void checkApps(boolean now) { OtherApps.check(MainActivity.this, now); }
         @JavascriptInterface public void app(String what, String id) {
             runOnUiThread(() -> {
                 if (what.equals("install")) OtherApps.install(MainActivity.this, id);

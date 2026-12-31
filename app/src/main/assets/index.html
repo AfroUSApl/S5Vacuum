@@ -84,19 +84,27 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
 .modeRow{display:flex;gap:8px}.modeRow .seg{flex:1}#turn{width:52px;border-radius:14px;padding:0;display:flex;align-items:center;justify-content:center}#turn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #fit{position:absolute;right:10px;top:10px;min-height:44px}
 #toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:528px;margin:auto;background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:12px}
+/* A tablet held sideways: the menu on the left, and two columns on Home and Map. */
+@media (orientation:landscape) and (min-width:820px){
+ body{padding-left:92px}nav{right:auto;top:0;height:auto;width:92px;border-top:0;border-right:1px solid var(--line);flex-direction:column;gap:6px}nav button{flex:none;width:100%;height:84px}
+ main{padding-bottom:24px}.typing{padding-left:0}#toast{left:108px;bottom:20px}
+ #home{max-width:1040px;display:grid;grid-template-columns:minmax(290px,5fr) 7fr;gap:0 32px;align-items:start}#homeA{position:sticky;top:16px}#homeB{padding-top:20px}
+ #mapPage{max-width:none;padding-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto auto auto 1fr auto;gap:12px 16px}
+ #mapPage>*{grid-column:2}#mapPage>.map{grid-column:1;grid-row:1/7}#mapPage>.mapHead{grid-row:1;flex-direction:column;gap:0}#mapPage>.modeRow{grid-row:2}#mapPage>#noMap{grid-row:3}#mapPage>.tools{grid-row:4;flex-wrap:wrap}#mapPage>.tools span{flex:1 0 100%}#mapPage>.mapBar{grid-row:6}
+ #drArea{height:248px}}
 </style></head><body>
 <main id="home">
- <header><h1>Vacuum</h1></header>
+ <div id="homeA"><header><h1>Vacuum</h1></header>
  <div class="status" aria-live="polite"><b id="st">Connecting…</b><span id="sub"></span></div>
  <p class="err" id="err" hidden></p>
  <button id="go" disabled>Clean everywhere</button>
- <div class="row"><button id="stop" disabled>Stop</button><button id="dock" disabled>Dock</button><button id="find" disabled>Find</button></div>
- <section id="roomBox" hidden><div class="head"><h2>Rooms, cleaned in the order you tap</h2><button id="clear" hidden>Clear</button></div>
+ <div class="row"><button id="stop" disabled>Stop</button><button id="dock" disabled>Dock</button><button id="find" disabled>Find</button></div></div>
+ <div id="homeB"> <section id="roomBox" hidden><div class="head"><h2>Rooms, cleaned in the order you tap</h2><button id="clear" hidden>Clear</button></div>
   <div class="rooms" id="rooms"></div></section>
  <section id="passBox" hidden><h2>Passes per room</h2><div class="chips" id="passes"></div></section>
  <section id="modeBox" hidden><h2>Mode</h2><div class="chips" id="modes"></div></section>
  <section id="fanBox" hidden><h2>Suction</h2><div class="chips" id="fan"></div></section>
- <section id="waterBox" hidden><h2>Mop water</h2><div class="chips" id="water"></div></section>
+ <section id="waterBox" hidden><h2>Mop water</h2><div class="chips" id="water"></div></section></div>
 </main>
 <main id="mapPage" hidden>
  <div class="mapHead"><b id="st2"></b><span id="sub2"></span></div>

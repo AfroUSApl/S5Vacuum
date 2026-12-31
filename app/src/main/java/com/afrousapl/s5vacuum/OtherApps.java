@@ -43,7 +43,6 @@ final class OtherApps {
 
     private static App1 find(String repo) { for (App1 a : ALL) if (a.repo.equals(repo)) return a; return null; }
     private static PackageInfo installed(Context c, App1 a) { try { return c.getPackageManager().getPackageInfo(a.pkg, 0); } catch (Exception e) { return null; } }
-    private static long code(PackageInfo p) { return Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode; }
 
     /** Everything the page shows. */
     static String list(Context c) {
@@ -54,28 +53,29 @@ final class OtherApps {
                 boolean gone = a.asked && a.session != -1 && c.getPackageManager().getPackageInstaller().getSessionInfo(a.session) == null;
                 PackageInfo p = installed(c, a);
                 JSONObject n = a.latest;
-                if (gone) { a.session = -1; a.busy = false; a.asked = false; a.note = p == null || n != null && n.optLong("versionCode") > code(p) ? "Install cancelled" : ""; }
+                if (gone) { a.session = -1; a.busy = false; a.asked = false; a.note = p == null || n != null && n.optLong("versionCode") > Old.code(p) ? "Install cancelled" : ""; }
                 l.put(new JSONObject().put("id", a.repo).put("name", a.name).put("icon", a.icon).put("about", a.about).put("self", a.pkg.equals(c.getPackageName()))
                         .put("installed", p == null ? "" : p.versionName).put("latest", n == null ? "" : n.optString("versionName"))
-                        .put("update", p != null && n != null && n.optLong("versionCode") > code(p)).put("note", a.note).put("busy", a.busy && !a.asked));
+                        .put("update", p != null && n != null && n.optLong("versionCode") > Old.code(p)).put("note", a.note).put("busy", a.busy && !a.asked));
             }
             return new JSONObject().put("apps", l).put("checking", checking).put("problem", problem).toString();
         } catch (Exception e) { return "{\"apps\":[]}"; }
     }
 
     /** Asks GitHub for the newest versions. By itself at most once an hour. */
-    static void check(boolean now) {
+    static void check(Context any, boolean now) {
         if (checking || !now && System.currentTimeMillis() - checked < 3600_000) return;
+        Context c = any.getApplicationContext();
         checking = true;
         problem = "";
         new Thread(() -> {
             int failed = 0;
-            for (App1 a : ALL) try { a.latest = info(a); } catch (Exception e) { failed++; App.log("! Could not check " + a.name + ": " + e); }
+            for (App1 a : ALL) try { a.latest = info(c, a); } catch (Exception e) { failed++; App.log("! Could not check " + a.name + ": " + e); }
             if (failed == 0) checked = System.currentTimeMillis(); else problem = failed == ALL.length ? "No answer from GitHub. Check the internet connection." : "Some versions could not be checked.";
             checking = false;
         }).start();
     }
-    private static JSONObject info(App1 a) throws Exception { return new JSONObject(new String(Updater.get(a.file("update.json"), 200_000), StandardCharsets.UTF_8)); }
+    private static JSONObject info(Context c, App1 a) throws Exception { return new JSONObject(new String(Updater.get(c, a.file("update.json"), 200_000), StandardCharsets.UTF_8)); }
 
     static void open(Activity c, String repo) {
         App1 a = find(repo);
@@ -92,10 +92,8 @@ final class OtherApps {
     static void install(Activity act, String repo) {
         App1 a = find(repo);
         if (a == null || a.pkg.equals(act.getPackageName()) || a.busy && !a.asked) return;
-        if (!act.getPackageManager().canRequestPackageInstalls()) {
-            new AlertDialog.Builder(act).setTitle("One permission first").setMessage("Android needs your permission before Vacuum can install apps. Turn on \"Allow from this source\", come back and tap Install again.")
-                    .setPositiveButton("Open settings", (d, i) -> act.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + act.getPackageName()))))
-                    .setNegativeButton("Cancel", null).show();
+        if (!Old.mayInstall(act)) {
+            Old.askInstall(act, "install apps", "tap Install again");
             return;
         }
         Context c = act.getApplicationContext();
@@ -105,9 +103,9 @@ final class OtherApps {
             try {
                 PackageInstaller pi = c.getPackageManager().getPackageInstaller();
                 if (old != -1) try { pi.abandonSession(old); } catch (RuntimeException e) { /* already gone */ }
-                JSONObject o = a.latest = info(a);
+                JSONObject o = a.latest = info(c, a);
                 if (o.optLong("size") > 60_000_000) throw new IOException("The file is too big.");
-                byte[] apk = Updater.get(a.file(a.repo + ".apk"), 60_000_000);
+                byte[] apk = Updater.get(c, a.file(a.repo + ".apk"), 60_000_000);
                 StringBuilder h = new StringBuilder();
                 for (byte b : MessageDigest.getInstance("SHA-256").digest(apk)) h.append(String.format("%02x", b & 255));
                 if (!h.toString().equalsIgnoreCase(o.getString("sha256"))) throw new IOException("The download is damaged. Please try again.");
@@ -151,7 +149,7 @@ final class OtherApps {
                 case PackageInstaller.STATUS_SUCCESS: a.note = ""; break;
                 case PackageInstaller.STATUS_FAILURE_ABORTED: a.note = "Install cancelled"; break;
                 case PackageInstaller.STATUS_FAILURE_CONFLICT: a.note = "A copy with a different signature is installed. Uninstall it first, then try again."; break;
-                case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE: a.note = "This phone's Android version is too old for it"; break;
+                case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE: a.note = "This Android version is too old for it"; break;
                 case PackageInstaller.STATUS_FAILURE_STORAGE: a.note = "Not enough storage"; break;
                 default: a.note = "Android could not install it";
             }
