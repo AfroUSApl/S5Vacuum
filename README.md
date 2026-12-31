@@ -37,6 +37,7 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 - **Vacuum settings:** name, carpet mode, volume, do not disturb, and finding the vacuum by sound
 - **Home screen widgets:** open the app and see the battery, Stop/Dock/Find, tap a room to clean it, and statistics
 - **Map backup:** save the map as a file or a picture, and put room names, restricted areas and virtual walls back from a file
+- **Tablets:** turn the tablet sideways for a wide map with the buttons beside it
 - **Theme:** light, dark, or the same as the phone
 - **For vacuums that have them (not tested, see below):** emptying the dustbin, washing and drying the mop, vacuum and mop modes, and simple manual control for older models
 - **Updates:** the app finds its own new versions here on GitHub and installs them when you agree. It can also check whether there is a newer Valetudo
@@ -44,7 +45,7 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 ## What you need
 
 - A robot vacuum with Valetudo already installed. Only the Roborock S5 Max is tested, see [Other vacuums](#other-vacuums). This app does not root the vacuum or install Valetudo. See the [Valetudo guide](https://valetudo.cloud/pages/general/getting-started.html)
-- A phone with Android 8 or newer, on the same home network as the vacuum
+- A phone or tablet with Android 6 or newer, on the same home network as the vacuum. On old devices, [Android System WebView](https://play.google.com/store/apps/details?id=com.google.android.webview) must be version 95 or newer
 
 ### Other vacuums
 
@@ -61,7 +62,7 @@ If you try the app with another vacuum, please tell me in an [issue](../../issue
 
 ## Install
 
-1. Download `Vacuum.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks.
+1. Download `Vacuum.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks. On Android 6 and 7, turn on **Unknown sources** in the security settings.
 2. Open the app and type the vacuum's address, for example `192.168.1.50`. Fill in the username and password only if you set them in Valetudo.
 3. Tap **Save and connect**.
 

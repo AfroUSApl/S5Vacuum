@@ -1,5 +1,11 @@
 # Changes
 
+## 0.23 (code 23)
+
+- Works on Android 6 and 7 too, so an old tablet can control the vacuum. It needs Android System WebView 95 or newer
+- Tablets can be held sideways: the menu moves to the left, and Home and Map use the wide screen. Phones stay upright
+- Tells you when Android System WebView is too old, instead of showing an empty screen
+
 ## 0.22 (code 22)
 
 - The download is now called Vacuum.apk. Older versions still update as before

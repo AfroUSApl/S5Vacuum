@@ -24,11 +24,20 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Phones stay upright. Tablets follow the way they are held.
+        if (getResources().getConfiguration().smallestScreenWidthDp >= 525) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         prefs = getSharedPreferences("robot", MODE_PRIVATE);
-        web = new WebView(this);
+        try { web = new WebView(this); }
+        catch (RuntimeException e) {                // none installed, or it is being updated right now
+            App.log("! No WebView: " + e);
+            Old.needWebView(this, "Android System WebView is missing", "Vacuum uses it to show its screens. Install or turn on Android System WebView, then open Vacuum again.");
+            return;
+        }
         web.getSettings().setJavaScriptEnabled(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @SuppressWarnings("deprecation") @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; }     // Android 6
+            @Override public void onPageFinished(WebView v, String url) { if (web != null) Old.checkWebView(MainActivity.this, v); }
         });
         web.addJavascriptInterface(new Bridge(), "Native");
         setContentView(web);
@@ -37,11 +46,12 @@ public class MainActivity extends Activity {
         Updater.whatsNew(this);
     }
 
-    @Override protected void onResume() { super.onResume(); shown = true; web.onResume(); js("window.appVisible&&appVisible(true)"); Updater.check(this, true); }
-    @Override protected void onPause() { shown = false; if (driving) halt(true); js("window.appVisible&&appVisible(false)"); web.onPause(); Widgets.refresh(this); super.onPause(); }
-    @Override protected void onDestroy() { pool.shutdownNow(); web.destroy(); web = null; super.onDestroy(); }
+    @Override protected void onResume() { super.onResume(); if (web == null) return; shown = true; web.onResume(); js("window.appVisible&&appVisible(true)"); Updater.check(this, true); }
+    @Override protected void onPause() { shown = false; if (web == null) { super.onPause(); return; } if (driving) halt(true); js("window.appVisible&&appVisible(false)"); web.onPause(); Widgets.refresh(this); super.onPause(); }
+    @Override protected void onDestroy() { pool.shutdownNow(); if (web != null) web.destroy(); web = null; super.onDestroy(); }
 
     @Override public void onBackPressed() {
+        if (web == null) { finish(); return; }
         web.evaluateJavascript("window.goBack?goBack():false", r -> { if (!"true".equals(r)) finish(); });
     }
 
@@ -83,11 +93,13 @@ public class MainActivity extends Activity {
         int bg = Color.parseColor(dark ? "#10181C" : "#F2F5F6"), nav = Color.parseColor(dark ? "#151F24" : "#FFFFFF");
         web.setBackgroundColor(bg);
         getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(nav);
+        // Before Android 8 the system buttons are always white
+        getWindow().setNavigationBarColor(dark || android.os.Build.VERSION.SDK_INT >= 26 ? nav : Color.BLACK);
         getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
+        if (web == null) return;
         bars();
         js("window.applyTheme&&applyTheme()");
     }
@@ -135,7 +147,7 @@ public class MainActivity extends Activity {
         } else openNotificationSettings();
     }
     private void openNotificationSettings() {
-        try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())); }
+        try { startActivity(Old.noteSettings(this)); }
         catch (Exception e) { App.log("! No notification settings: " + e); }
     }
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
@@ -191,7 +203,7 @@ public class MainActivity extends Activity {
 
         /* More apps */
         @JavascriptInterface public String apps() { return OtherApps.list(MainActivity.this); }
-        @JavascriptInterface public void checkApps(boolean now) { OtherApps.check(now); }
+        @JavascriptInterface public void checkApps(boolean now) { OtherApps.check(MainActivity.this, now); }
         @JavascriptInterface public void app(String what, String id) {
             runOnUiThread(() -> {
                 if (what.equals("install")) OtherApps.install(MainActivity.this, id);

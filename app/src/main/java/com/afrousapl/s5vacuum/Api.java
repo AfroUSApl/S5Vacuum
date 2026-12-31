@@ -5,7 +5,6 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 
 /** Small HTTP client for Valetudo's local REST API. No Android classes, so it can be tested on a PC. */
 final class Api {
@@ -28,6 +27,17 @@ final class Api {
             if (!u.getHost().matches("[A-Za-z0-9._-]+")) return null;
             return p + "://" + u.getHost() + (u.getPort() > 0 ? ":" + u.getPort() : "");
         } catch (Exception e) { return null; }
+    }
+
+    /** Java's own one only exists since Android 8. */
+    static String base64(byte[] b) {
+        String abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < b.length; i += 3) {
+            int n = (b[i] & 255) << 16 | (i + 1 < b.length ? (b[i + 1] & 255) << 8 : 0) | (i + 2 < b.length ? b[i + 2] & 255 : 0);
+            s.append(abc.charAt(n >> 18)).append(abc.charAt(n >> 12 & 63)).append(i + 1 < b.length ? abc.charAt(n >> 6 & 63) : '=').append(i + 2 < b.length ? abc.charAt(n & 63) : '=');
+        }
+        return s.toString();
     }
 
     static boolean allowed(String method, String path) {
@@ -58,7 +68,7 @@ final class Api {
             if (user != null && !user.isEmpty()) {
                 String t = user + ":" + (pass == null ? "" : pass);
                 c.setRequestProperty("Authorization", "Basic "
-                        + Base64.getEncoder().encodeToString(t.getBytes(StandardCharsets.UTF_8)));
+                        + base64(t.getBytes(StandardCharsets.UTF_8)));
             }
             if (method.equals("PUT") || method.equals("POST")) {
                 byte[] b = (body == null ? "{}" : body).getBytes(StandardCharsets.UTF_8);
