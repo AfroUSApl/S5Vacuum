@@ -49,6 +49,6 @@ if api>=33:
     t=text();print(t[:25])
     if not any('vacphoto' in q for q in t):
         tapre('Show roots');time.sleep(1.5);tapre('Downloads');time.sleep(3)
-    tapre('vacphoto.jpg.*');time.sleep(5);shot('p_done');n=sh(f'run-as {P} ls -l files/vacuum.jpg');check('photo chosen',' files/vacuum.jpg' in n and 'No such' not in n,n);tap('Home');time.sleep(2);shot('p_home2')
+    tap('vacphoto.jpg, [^"]*');time.sleep(5);shot('p_done');n=sh(f'run-as {P} ls -l files/vacuum.jpg');check('photo chosen',' files/vacuum.jpg' in n and 'No such' not in n,n);tap('Home');time.sleep(2);shot('p_home2')
 l=sh('logcat -d');k=[b for b in l.split('FATAL EXCEPTION')[1:] if P in b[:400]];check('no crash',not k,k[0][:1500] if k else '')
 print('RESULT',bad or 'all passed');_exit(bool(bad))

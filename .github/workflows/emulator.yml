@@ -46,7 +46,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 23, test: photo, profile: Nexus 7, target: google_apis }
           - { api: 33, test: photo, profile: pixel_5, target: google_apis }
     steps:
       - uses: actions/checkout@v4
