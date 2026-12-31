@@ -25,16 +25,17 @@ public class WatchService extends Service {
     static boolean wants(Context c, String k) { return App.prefs(c).getBoolean("note_" + k, true); }
     static boolean allowed(Context c) {
         return (Build.VERSION.SDK_INT < 33 || c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED)
-                && c.getSystemService(NotificationManager.class).areNotificationsEnabled();
+                && Old.notesOn(c);
     }
     static void start(Context c) {
         if (running || !allowed(c) || !wants(c, "done") && !wants(c, "help")) return;
-        try { c.startForegroundService(new Intent(c, WatchService.class)); }
+        try { Old.startWatching(c, new Intent(c, WatchService.class)); }
         catch (RuntimeException e) { App.log("! Could not start watching: " + e); }      // the app just went to the background
     }
     static void stop(Context c) { c.stopService(new Intent(c, WatchService.class)); }
 
     static void channels(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager m = c.getSystemService(NotificationManager.class);
         NotificationChannel a = new NotificationChannel(LIVE, "While cleaning", NotificationManager.IMPORTANCE_LOW);
         a.setShowBadge(false);
@@ -43,7 +44,7 @@ public class WatchService extends Service {
     }
     private static Notification.Builder base(Context c, String channel, String title, String text) {
         PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_stat).setColor(0xFF1F6FEB).setContentTitle(title).setContentText(text)
+        return Old.note(c, channel, channel.equals(ALERTS)).setSmallIcon(R.drawable.ic_stat).setColor(0xFF1F6FEB).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open);
     }
     static void alert(Context c, String title, String text) {

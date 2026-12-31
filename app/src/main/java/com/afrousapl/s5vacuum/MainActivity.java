@@ -24,11 +24,15 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Phones stay upright. Tablets follow the way they are held.
+        if (getResources().getConfiguration().smallestScreenWidthDp >= 525) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         prefs = getSharedPreferences("robot", MODE_PRIVATE);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @SuppressWarnings("deprecation") @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; }     // Android 6
+            @Override public void onPageFinished(WebView v, String url) { if (web != null) Old.checkWebView(MainActivity.this, v); }
         });
         web.addJavascriptInterface(new Bridge(), "Native");
         setContentView(web);
@@ -48,11 +52,15 @@ public class MainActivity extends Activity {
     /* ---- Manual control: the vacuum keeps doing the last thing it was told, so stopping must not depend on the page. ---- */
     static final String DRIVE = "/api/v2/robot/capabilities/HighResolutionManualControlCapability";
     static final String HALT = "{\"action\":\"move\",\"vector\":{\"velocity\":0,\"angle\":0}}";
-    private volatile boolean driving, shown;
+    /** The older kind, for models without the one above: only short steps. It has no command to stop, but enabling it again sets the speed to zero (Dreame) or does nothing (Viomi). */
+    static final String STEPS = "/api/v2/robot/capabilities/ManualControlCapability";
+    static final String STEPS_HALT = "{\"action\":\"enable\"}";
+    private volatile boolean driving, shown, steps;
     private final Runnable silence = () -> { App.log("! No movement update from the page, stopping"); halt(false); };
 
     /** Follows what the page sends. Returns false for a movement that must not go out any more. */
-    private boolean drive(String body) {
+    private boolean drive(String path, String body) {
+        steps = path.equals(STEPS);
         if (body.contains("\"disable\"")) { driving = false; App.ui.removeCallbacks(silence); return true; }
         if (!shown) return false;
         driving = true;
@@ -65,9 +73,10 @@ public class MainActivity extends Activity {
         String base = prefs.getString("base", null), user = prefs.getString("user", ""), pass = prefs.getString("pass", "");
         App.ui.removeCallbacks(silence);
         if (end) driving = false;
+        String path = steps ? STEPS : DRIVE, stop = steps ? STEPS_HALT : HALT;
         new Thread(() -> {
-            for (int i = 0; i < 4 && Api.call(base, user, pass, "PUT", DRIVE, HALT).code != 200; i++) android.os.SystemClock.sleep(300);
-            if (end) Api.call(base, user, pass, "PUT", DRIVE, "{\"action\":\"disable\"}");
+            for (int i = 0; i < 4 && Api.call(base, user, pass, "PUT", path, stop).code != 200; i++) android.os.SystemClock.sleep(300);
+            for (int i = 0; end && i < 3 && Api.call(base, user, pass, "PUT", path, "{\"action\":\"disable\"}").code != 200; i++) android.os.SystemClock.sleep(300);
         }).start();
     }
 
@@ -78,7 +87,8 @@ public class MainActivity extends Activity {
         int bg = Color.parseColor(dark ? "#10181C" : "#F2F5F6"), nav = Color.parseColor(dark ? "#151F24" : "#FFFFFF");
         web.setBackgroundColor(bg);
         getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(nav);
+        // Before Android 8 the system buttons are always white
+        getWindow().setNavigationBarColor(dark || android.os.Build.VERSION.SDK_INT >= 26 ? nav : Color.BLACK);
         getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) {
@@ -130,7 +140,7 @@ public class MainActivity extends Activity {
         } else openNotificationSettings();
     }
     private void openNotificationSettings() {
-        try { startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())); }
+        try { startActivity(Old.noteSettings(this)); }
         catch (Exception e) { App.log("! No notification settings: " + e); }
     }
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
@@ -144,7 +154,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void request(int id, String method, String path, String body) {
             String base = prefs.getString("base", null);
             String user = prefs.getString("user", ""), pass = prefs.getString("pass", "");
-            if (path.equals(DRIVE) && method.equals("PUT") && !drive(body)) { runOnUiThread(() -> js("onReply(" + id + ",-1,'')")); return; }
+            if ((path.equals(DRIVE) || path.equals(STEPS)) && method.equals("PUT") && !drive(path, body)) { runOnUiThread(() -> js("onReply(" + id + ",-1,'')")); return; }
             pool.execute(() -> {
                 Api.Result r = Api.call(base, user, pass, method, path, body);
                 runOnUiThread(() -> js("onReply(" + id + "," + r.code + "," + JSONObject.quote(r.body) + ")"));
@@ -186,7 +196,7 @@ public class MainActivity extends Activity {
 
         /* More apps */
         @JavascriptInterface public String apps() { return OtherApps.list(MainActivity.this); }
-        @JavascriptInterface public void checkApps(boolean now) { OtherApps.check(now); }
+        @JavascriptInterface public void checkApps(boolean now) { OtherApps.check(MainActivity.this, now); }
         @JavascriptInterface public void app(String what, String id) {
             runOnUiThread(() -> {
                 if (what.equals("install")) OtherApps.install(MainActivity.this, id);
@@ -238,7 +248,7 @@ public class MainActivity extends Activity {
             if (!WatchService.wants(a, "done") && !WatchService.wants(a, "help")) WatchService.stop(a);
         }
         @JavascriptInterface public void allowNotes() { runOnUiThread(() -> askNotifications()); }
-        @JavascriptInterface public void testNote() { WatchService.alert(MainActivity.this, "Test from S5 Vacuum", "Notifications are working."); }
+        @JavascriptInterface public void testNote() { WatchService.alert(MainActivity.this, "Test from Vacuum", "Notifications are working."); }
 
         /** Opens the vacuum's own web page in the browser. */
         @JavascriptInterface public boolean openRobot() {
@@ -251,7 +261,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean openReleases() {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/AfroUSApl/S5Vacuum/releases")));
+                        Uri.parse("https://github.com/AfroUSApl/Vacuum/releases")));
                 return true;
             } catch (Exception e) { return false; }
         }

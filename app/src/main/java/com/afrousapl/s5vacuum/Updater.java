@@ -14,7 +14,7 @@ import org.json.JSONObject;
 
 /** Updates the app from its GitHub releases. Android only accepts an APK signed with the same key. */
 final class Updater {
-    private static final String BASE = "https://github.com/AfroUSApl/S5Vacuum/releases/latest/download/";
+    private static final String BASE = "https://github.com/AfroUSApl/Vacuum/releases/latest/download/";
     static final String ACTION = "com.afrousapl.s5vacuum.INSTALL_RESULT";
     private static volatile boolean checking, installing;
 
@@ -35,14 +35,14 @@ final class Updater {
         if (w != null) popup = w;
         new Thread(() -> {
             try {
-                JSONObject o = new JSONObject(new String(get(BASE + "update.json", 200_000), StandardCharsets.UTF_8));
+                JSONObject o = new JSONObject(new String(get(a, BASE + "update.json", 200_000), StandardCharsets.UTF_8));
                 p.edit().putLong("checked", now).putLong("latest", o.getLong("versionCode")).apply();
-                boolean newer = o.getLong("versionCode") > info(a).getLongVersionCode();
+                boolean newer = o.getLong("versionCode") > Old.code(info(a));
                 App.log("Update check: newest is " + o.getString("versionName") + (newer ? " (new)" : ""));
                 App.ui.post(() -> {
                     if (gone(a) || quiet && (popup != null || installing)) return;
                     if (newer) { if (w != null) w.close(); offer(a, o); }
-                    else if (w != null) w.end("You have the newest version", "S5 Vacuum v" + versionName(a) + " is up to date.", null);
+                    else if (w != null) w.end("You have the newest version", "Vacuum v" + versionName(a) + " is up to date.", null);
                 });
             } catch (Exception e) {
                 App.log("! Update check failed: " + e);
@@ -53,7 +53,7 @@ final class Updater {
     /** One line for Settings. */
     static String state(Context c) {
         long l = App.prefs(c).getLong("latest", 0); String v = "v" + versionName(c);
-        try { return l == 0 ? v : l > info(c).getLongVersionCode() ? v + ", an update is ready" : v + ", up to date"; } catch (Exception e) { return v; }
+        try { return l == 0 ? v : l > Old.code(info(c)) ? v + ", an update is ready" : v + ", up to date"; } catch (Exception e) { return v; }
     }
     private static boolean gone(Activity a) { return a.isFinishing() || a.isDestroyed(); }
     private static String reason(Exception e) {
@@ -67,20 +67,18 @@ final class Updater {
     private static void offer(Activity a, JSONObject o) {
         if (gone(a) || offer != null && offer.isShowing()) return;
         long n = o.optLong("size", 0);
-        offer = new AlertDialog.Builder(a).setTitle(("S5 Vacuum v" + o.optString("versionName") + " is available"))
+        offer = new AlertDialog.Builder(a).setTitle(("Vacuum v" + o.optString("versionName") + " is available"))
                 .setMessage(("Installed: v" + versionName(a) + (n > 0 ? "  ·  Download: " + size(n) : "") + "\n\nWhat's new") + "\n" + bullets(o.optString("notes")))
                 .setPositiveButton(("Download and install"), (d, i) -> install(a, o)).setNegativeButton(("Later"), null).show();
     }
     private static void install(Activity a, JSONObject o) {
         if (installing || gone(a)) return;
-        if (!a.getPackageManager().canRequestPackageInstalls()) {
-            new AlertDialog.Builder(a).setTitle(("One permission first")).setMessage(("Android needs your permission before S5 Vacuum can install its own updates. Turn on \"Allow from this source\", come back and tap Check for updates again."))
-                    .setPositiveButton(("Open settings"), (d, i) -> a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + a.getPackageName()))))
-                    .setNegativeButton(("Cancel"), null).show();
+        if (!Old.mayInstall(a)) {
+            Old.askInstall(a, "install its own updates", "tap Check for updates again");
             return;
         }
         installing = true; cancelled = false;
-        String v = "S5 Vacuum v" + o.optString("versionName");
+        String v = "Vacuum v" + o.optString("versionName");
         Popup w = popup = new Popup(a, "Updating", "Downloading " + v + "…", "Starting…");
         w.onCancel(() -> cancelled = true);
         w.retry = () -> install(a, o);
@@ -88,7 +86,7 @@ final class Updater {
         long total = o.optLong("size", 0);
         new Thread(() -> {
             try {
-                byte[] apk = get(BASE + "S5Vacuum.apk", 60_000_000, (done, len) -> {
+                byte[] apk = get(c, BASE + "Vacuum.apk", 60_000_000, (done, len) -> {
                     long all = len > 0 ? len : total;
                     App.ui.post(() -> w.progress(all > 0 ? (int) (done * 100 / all) : -1, size(done) + (all > 0 ? " of " + size(all) + "  ·  " + done * 100 / all + "%" : "")));
                 });
@@ -100,7 +98,7 @@ final class Updater {
                 if (!h.toString().equalsIgnoreCase(o.getString("sha256"))) throw new IOException("The download is damaged. Please try again.");
                 Thread.sleep(500);
                 if (cancelled) throw new Stopped();
-                App.ui.post(() -> { w.noCancel(); w.step("✓  Downloaded, " + size(apk.length) + "\n✓  File checked\nInstalling " + v + "…", "S5 Vacuum closes by itself to finish the update. Android may ask you to confirm first."); });
+                App.ui.post(() -> { w.noCancel(); w.step("✓  Downloaded, " + size(apk.length) + "\n✓  File checked\nInstalling " + v + "…", "Vacuum closes by itself to finish the update. Android may ask you to confirm first."); });
                 App.prefs(c).edit().putString("newNotes", bullets(o.optString("notes"))).putLong("newCode", o.getLong("versionCode")).commit();
                 w.again = () -> new Thread(() -> {
                     try { handOver(c, apk, w); }
@@ -168,7 +166,7 @@ final class Updater {
     /** Shown once, the first time the new version is opened. */
     static void whatsNew(Activity a) {
         SharedPreferences p = App.prefs(a);
-        try { if (p.getLong("newCode", 0) != info(a).getLongVersionCode()) return; } catch (Exception e) { return; }
+        try { if (p.getLong("newCode", 0) != Old.code(info(a))) return; } catch (Exception e) { return; }
         String n = p.getString("newNotes", "");
         p.edit().remove("newCode").remove("newNotes").apply();
         new AlertDialog.Builder(a).setTitle(("Updated to v" + versionName(a))).setMessage(("What's new") + "\n" + n).setPositiveButton(("OK"), null).show();
@@ -222,9 +220,10 @@ final class Updater {
         void close() { if (!gone(a) && d.isShowing()) d.dismiss(); if (popup == this) popup = null; }
     }
 
-    static byte[] get(String url, int max) throws IOException { try { return get(url, max, null); } catch (Stopped e) { throw new IOException(e); } }
-    private static byte[] get(String url, int max, Progress report) throws IOException, Stopped {
+    static byte[] get(Context c, String url, int max) throws IOException { try { return get(c, url, max, null); } catch (Stopped e) { throw new IOException(e); } }
+    private static byte[] get(Context c, String url, int max, Progress report) throws IOException, Stopped {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();   // follows GitHub's https redirects
+        Old.trust(c, h);
         h.setConnectTimeout(15_000); h.setReadTimeout(30_000); h.setUseCaches(false);
         try {
             if (h.getResponseCode() != 200) throw new IOException("the server answered " + h.getResponseCode());
@@ -234,7 +233,7 @@ final class Updater {
                 for (int n; (n = in.read(b)) > 0; ) {
                     o.write(b, 0, n);
                     if (o.size() > max) throw new IOException("the file is too big");
-                    if (report != null) { if (cancelled) throw new Stopped(); report.at(o.size(), h.getContentLengthLong()); }
+                    if (report != null) { if (cancelled) throw new Stopped(); report.at(o.size(), h.getContentLength()); }
                 }
             }
             return o.toByteArray();

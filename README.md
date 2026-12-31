@@ -1,8 +1,8 @@
-<img src="docs/icon.png" width="96" alt="S5 Vacuum icon">
+<img src="docs/icon.png" width="96" alt="Vacuum icon">
 
-# S5 Vacuum
+# Vacuum, a remote for robot vacuums with Valetudo
 
-An Android remote for the Roborock S5 Max running [Valetudo](https://valetudo.cloud). It talks to the vacuum directly on your home network. No cloud, no account, no ads.
+An Android app for robot vacuums running [Valetudo](https://valetudo.cloud), made for my Roborock S5 Max. It talks to the vacuum directly on your home network. No cloud, no account, no ads.
 
 **[Download the newest version](../../releases/latest)** · [What's new](CHANGELOG.md)
 
@@ -37,19 +37,32 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 - **Vacuum settings:** name, carpet mode, volume, do not disturb, and finding the vacuum by sound
 - **Home screen widgets:** open the app and see the battery, Stop/Dock/Find, tap a room to clean it, and statistics
 - **Map backup:** save the map as a file or a picture, and put room names, restricted areas and virtual walls back from a file
+- **Tablets:** turn the tablet sideways for a wide map with the buttons beside it
 - **Theme:** light, dark, or the same as the phone
+- **For vacuums that have them (not tested, see below):** emptying the dustbin, washing and drying the mop, vacuum and mop modes, and simple manual control for older models
 - **Updates:** the app finds its own new versions here on GitHub and installs them when you agree. It can also check whether there is a newer Valetudo
 
 ## What you need
 
-- A Roborock S5 Max with Valetudo already installed. This app does not root the vacuum or install Valetudo. See the [Valetudo guide](https://valetudo.cloud/pages/general/getting-started.html)
-- A phone with Android 8 or newer, on the same home network as the vacuum
+- A robot vacuum with Valetudo already installed. Only the Roborock S5 Max is tested, see [Other vacuums](#other-vacuums). This app does not root the vacuum or install Valetudo. See the [Valetudo guide](https://valetudo.cloud/pages/general/getting-started.html)
+- A phone or tablet with Android 6 or newer, on the same home network as the vacuum. On old devices, [Android System WebView](https://play.google.com/store/apps/details?id=com.google.android.webview) must be version 95 or newer
 
-It is made and tested with an **S5 Max on Valetudo 2026.10.0**. The app only shows what the vacuum says it supports, so other vacuums with Valetudo may work too, but nobody has tested that yet. If you try one, please tell us in an [issue](../../issues).
+### Other vacuums
+
+The app is made and tested with an **S5 Max on Valetudo 2026.10.0**. Valetudo uses the same commands for every vacuum it supports, and the app only shows what yours says it can do, so other models may work too. **No other model has been tested yet.**
+
+> [!WARNING]
+> I don't have a vacuum with these features, so they are **not tested on a real one**. I made them from Valetudo's source code and tried them only on a simulated vacuum:
+>
+> - **Dock:** empty the dustbin, wash and dry the mop, and see the water tanks, dust bag and detergent
+> - **Modes:** vacuum, mop, vacuum and mop, or vacuum then mop, on Home and in schedules
+> - **Simple manual control** for older models (some Viomi and Dreame) that have only four directions. Try it first on an open floor, away from stairs, and stay close to the vacuum
+
+If you try the app with another vacuum, please tell me in an [issue](../../issues) which model it is and what works or doesn't.
 
 ## Install
 
-1. Download `S5Vacuum.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks.
+1. Download `Vacuum.apk` from [Releases](../../releases/latest) and open it. Allow your browser or file app to install apps if Android asks. On Android 6 and 7, turn on **Unknown sources** in the security settings.
 2. Open the app and type the vacuum's address, for example `192.168.1.50`. Fill in the username and password only if you set them in Valetudo.
 3. Tap **Save and connect**.
 
@@ -61,6 +74,7 @@ Give the vacuum a fixed address in your router (a static DHCP lease), so the app
 - **Notifications:** the app watches cleans that you start in it, or that are running when you open it. The phone must stay on home Wi-Fi. If they stop coming, set the app's battery use to **Unrestricted** in Android's settings.
 - **Manual control:** the vacuum is told to stop when you let go, leave the page or close the app. If the connection drops, that message may not arrive, so keep the vacuum in sight and away from stairs.
 - **Schedules and summer time:** Valetudo keeps schedules in UTC. The app moves them when the clocks change, the next time you open it at home.
+- **Old name:** the app and this page used to be called S5 Vacuum (S5Vacuum). Old links to this page still work. If you have v0.21 or older and its update fails, download `Vacuum.apk` once and install it over the old app. Your settings stay, and later updates work by themselves.
 - **Room names:** rename rooms in Valetudo's own web page. The app picks the names up.
 
 ## Privacy
@@ -72,6 +86,8 @@ The app talks to two places only: your vacuum, and GitHub to look for new versio
 You need JDK 17, the Android SDK and Gradle 8.11:
 
 ```bash
+git clone https://github.com/AfroUSApl/Vacuum.git
+cd Vacuum
 gradle assembleDebug
 ```
 

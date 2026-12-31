@@ -9,10 +9,10 @@ android {
     compileSdk 35
     defaultConfig {
         applicationId 'com.afrousapl.s5vacuum'
-        minSdk 26
+        minSdk 23
         targetSdk 34
-        versionCode 18
-        versionName "0.18"
+        versionCode 23
+        versionName "0.23"
     }
     signingConfigs {
         shared {

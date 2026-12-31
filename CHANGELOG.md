@@ -1,5 +1,31 @@
 # Changes
 
+## 0.23 (code 23)
+
+- Works on Android 6 and 7 too, so an old tablet can control the vacuum. It needs Android System WebView 95 or newer
+- Tablets can be held sideways: the menu moves to the left, and Home and Map use the wide screen. Phones stay upright
+- Tells you when Android System WebView is too old, instead of showing an empty screen
+
+## 0.22 (code 22)
+
+- The download is now called Vacuum.apk. Older versions still update as before
+
+## 0.21 (code 21)
+
+- The GitHub page is now called Vacuum too, and the app uses the new address for updates. Old links still work
+
+## 0.20 (code 20)
+
+- New name: Vacuum, because it is not only for one model. It was S5 Vacuum
+- Nothing else changes: your settings, widgets and updates stay as they are
+
+## 0.19 (code 19)
+
+- For other vacuums with Valetudo, not tested on real ones yet:
+- Robot > Dock: empty the dustbin, wash and dry the mop, and see the water tanks and dust bag
+- Vacuum and mop modes on Home and in schedules
+- Manual control for older models that only move in short steps
+
 ## 0.18 (code 18)
 
 - Settings > About shows my other free apps, ChargeLog, Watch9 and Polperro 30L, and can install, update and open them
