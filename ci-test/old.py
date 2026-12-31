@@ -35,6 +35,8 @@ sh(f'am start -n {P}/.MainActivity');time.sleep(12);[print('FATAL',x[:1500],flus
 if any('is available' in x for x in t):tap('LATER' if 'LATER' in t else 'Later');shot(f'a{api}_app2');t=text();print(t)
 old=any('WebView is' in x for x in t);print('page',"needs a newer WebView, says so" if old else 'shown');check('app opens and is not empty',old or any('Clean everywhere' in x for x in t),t);print(re.findall(r'(?:mCurrentOrientation|mLastOrientation|mRotation)=\S+',sh('dumpsys window'))[:4],re.findall(r'requestedOrientation=-?\d+|mOrientation=-?\d+',sh('dumpsys activity activities')+sh('dumpsys window'))[:6])
 if old:tap('Close') if any(x=='Close' for x in t) else tap('CLOSE')
+time.sleep(2);t=text()
+if any('is available' in x for x in t):tap('LATER' if 'LATER' in t else 'Later')
 sh('input keyevent 3')
 go('net');o=lg('OLD net done',150);print(o[-3500:]);check('network',o.count('OLD ok')>=5 and 'OLD FAIL' not in o)
 get('set?cleaning');go('watch');note('Cleaning');check('service',' .WatchService'.strip() in sh(f'dumpsys activity services {P}'));sh('service call statusbar 1; cmd statusbar expand-notifications');time.sleep(3);shot(f'a{api}_note');get('set?returning');note('Going back');get('set?docked');note('back on its dock');time.sleep(2);check('service ended','.WatchService' not in sh(f'dumpsys activity services {P}'));sh('service call statusbar 2')

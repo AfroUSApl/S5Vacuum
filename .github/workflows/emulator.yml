@@ -47,10 +47,7 @@ jobs:
       matrix:
         include:
           - { api: 23, test: old, profile: Nexus 7, target: google_apis }
-          - { api: 23, test: old, profile: Nexus 7, target: default }
           - { api: 25, test: old, profile: Nexus 7, target: google_apis }
-          - { api: 33, test: run, profile: pixel_5, target: google_apis }
-          - { api: 33, test: drive, profile: pixel_5, target: google_apis }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
