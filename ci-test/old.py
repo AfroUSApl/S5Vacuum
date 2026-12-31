@@ -1,3 +1,12 @@
+import subprocess,time
+# Android 6 encrypts itself and restarts after its first start: wait until it stays up with everything installed
+_s=lambda c:subprocess.run(['adb','shell',c],capture_output=True,text=True).stdout
+good=0
+for _ in range(60):
+    good=good+1 if _s('getprop sys.boot_completed').strip()=='1' and 'webview' in _s('pm list packages webview') and _s('getprop init.svc.bootanim').strip()=='stopped' else 0
+    if good>=9:break
+    time.sleep(5)
+print('settled',good,_s('uptime'))
 import re
 src=open('ci-test/widgets.py').read();exec(src[:src.index("sh('settings put global hide_error")])
 api=int(sh('getprop ro.build.version.sdk'));print('ANDROID',sh('getprop ro.build.version.release').strip(),'sw',sh('wm size'),sh('wm density'))
