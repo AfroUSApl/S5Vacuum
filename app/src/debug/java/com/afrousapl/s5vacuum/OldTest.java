@@ -20,6 +20,24 @@ public class OldTest extends Activity {
         if (what.equals("alert")) t("alert", () -> { WatchService.alert(this, "Test from Vacuum", "Notifications are working."); return ""; });
         if (what.equals("noteset")) t("noteset", () -> { startActivity(Old.noteSettings(this)); return ""; });
         if (what.equals("app")) t("app", () -> { OtherApps.install(this, "Polperro30L"); new Handler().postDelayed(() -> App.log("OLD list " + OtherApps.list(this)), 20000); return ""; });
+        if (what.equals("photo")) new Thread(() -> {
+            java.io.File f = new java.io.File(getCacheDir(), "t.jpg");
+            int[] want = {1, 6, 3, 8};
+            for (int o : want) t("photo turned " + o, () -> {
+                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(4000, 3000, android.graphics.Bitmap.Config.RGB_565); android.graphics.Canvas g = new android.graphics.Canvas(b); g.drawColor(0xFF0000FF);
+                android.graphics.Paint p = new android.graphics.Paint(); p.setColor(0xFFFF0000); g.drawRect(0, 0, 4000, 700, p);      // red on top of the stored picture
+                try (java.io.OutputStream x = new java.io.FileOutputStream(f)) { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, x); } b.recycle();
+                android.media.ExifInterface e = new android.media.ExifInterface(f.getPath()); e.setAttribute("Orientation", "" + o); e.saveAttributes();
+                String r = Photo.keep(this, android.net.Uri.fromFile(f)); android.graphics.Bitmap k = android.graphics.BitmapFactory.decodeFile(Photo.file(this).getPath());
+                int[][] at = {{160, 20}, {300, 160}, {160, 300}, {20, 160}}; int red = -1; for (int i = 0; i < 4; i++) if (android.graphics.Color.red(k.getPixel(at[i][0], at[i][1])) > 180) red = red < 0 ? i : 9;
+                int exp = o == 1 ? 0 : o == 6 ? 1 : o == 3 ? 2 : 3; long n = Photo.file(this).length();
+                if (!r.equals("ok") || k.getWidth() != 320 || k.getHeight() != 320 || red != exp || n > 40000) throw new Exception(r + " " + k.getWidth() + " red " + red + " size " + n);
+                return n + " bytes"; });
+            t("photo broken", () -> { long n = Photo.file(this).length(); try (java.io.OutputStream x = new java.io.FileOutputStream(f)) { x.write(new byte[5000]); } String r = Photo.keep(this, android.net.Uri.fromFile(f)); if (r.equals("ok") || Photo.file(this).length() != n) throw new Exception(r); return r; });
+            t("photo missing", () -> { String r = Photo.keep(this, android.net.Uri.parse("content://nothing/1")); if (r.equals("ok")) throw new Exception(r); return r; });
+            t("photo read", () -> { String r = Photo.read(this); if (r.length() < 1000) throw new Exception(); return r.length(); });
+            App.log("OLD photo done");
+        }).start();
         if (what.equals("update")) t("update", () -> { Updater.check(this, false); return ""; });
     }
 }

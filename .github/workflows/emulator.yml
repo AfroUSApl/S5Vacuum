@@ -17,7 +17,65 @@ jobs:
           for r in $(seq 920003 920030) $(seq 919980 920002); do curl -sfL -o c.zip $B/$r/chrome-linux.zip && echo "snapshot $r" && break; done
           unzip -q c.zip; ./chrome-linux/chrome --version
           mkdir -p shots; (cd ci-test && nohup node mock.js 8801 > /tmp/mock.log 2>&1 &); for i in $(seq 20); do curl -sf localhost:8801/log > /dev/null && break; sleep 1; done
-          CHROME=$PWD/chrome-linux/chrome python ci-test/page95.py; CHROME=$PWD/chrome-linux/chrome python ci-test/views95.py; echo "RESULT page95 all passed"
+          CHROME=$PWD/chrome-linux/chrome python ci-test/page95.py; CHROME=$PWD/chrome-linux/chrome python ci-test/views95.py; CHROME=$PWD/chrome-linux/chrome python ci-test/pic95.py; echo "RESULT page95 all passed"
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: page95, path: shots }
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - run: |
+          rm -rf app/src/debug; gradle --no-daemon lintDebug > /tmp/l.txt 2>&1 || tail -40 /tmp/l.txt
+          python3 -c "
+          import xml.etree.ElementTree as E
+          n=0
+          for i in E.parse('app/build/reports/lint-results-debug.xml').getroot():
+              if i.get('id') in('NewApi','InlinedApi','UnusedAttribute','Override') or i.get('severity') in('Error','Fatal'):
+                  l=i.find('location');print('LINT',i.get('severity'),i.get('id'),l.get('file').split('/main/')[-1],l.get('line'),i.get('message')[:170])
+                  n+=i.get('id')=='NewApi'
+          print('RESULT','NewApi problems: %d'%n if n else 'lint all passed')"
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 23, test: photo, profile: Nexus 7, target: google_apis }
+          - { api: 33, test: photo, profile: pixel_5, target: google_apis }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - if: matrix.test == 'old'
+        run: |
+          mkdir -p /tmp/new; sed -i 's/versionCode 23/versionCode 900/;s/"0.23"/"9.0"/' app/build.gradle; gradle --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk /tmp/new/Vacuum.apk
+          S=$(sha256sum /tmp/new/Vacuum.apk | cut -d' ' -f1); echo "{\"versionCode\":900,\"versionName\":\"9.0\",\"sha256\":\"$S\",\"size\":$(stat -c %s /tmp/new/Vacuum.apk),\"notes\":\"- Test\"}" > /tmp/new/update.json
+          sed -i 's/versionCode 900/versionCode 23/;s/"9.0"/"0.23"/' app/build.gradle
+          sed -i 's#BASE = "https://github.com/AfroUSApl/Vacuum/releases/latest/download/"#BASE = "http://10.0.2.2:8802/"#' app/src/main/java/com/afrousapl/s5vacuum/Updater.java
+          (cd /tmp/new && nohup python3 -m http.server 8802 > /dev/null 2>&1 &)
+      - run: gradle --no-daemon assembleDebug
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          (cd ci-test && nohup node mock.js 8801 > /tmp/mock.log 2>&1 &)
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          script: python3 ci-test/${{ matrix.test }}.py
+      - if: always()
+        run: |
+          mv shots /tmp/shots && git checkout -q --orphan shots-${{ matrix.api }}${{ matrix.target == 'default' && 'd' || '' }} && git rm -rfq --cached . && git clean -fdxq
+          cp /tmp/shots/*.png . && git add *.png
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm shots && git push -qf origin shots-${{ matrix.api }}${{ matrix.target == 'default' && 'd' || '' }}
