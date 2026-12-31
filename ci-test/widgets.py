@@ -33,6 +33,6 @@ has('widgets show cleaning','Cleaning','This clean');time.sleep(2);check('watchi
 n=len(log());tap('Living room');time.sleep(3);check('second room refused while busy',not[x for x in log()[n:] if x[0]=='MapSegmentationCapability'])
 tap('Dock');has('Dock','Going home');check('Dock sent',log()[-1][1]=={'action':'home'},log()[-1]);tap('Stop');has('Stop','Idle')
 get('set?docked');time.sleep(1);sh('cmd uimode night yes');time.sleep(5);tap('Find');has('dark, up to date','Docked');shot('w_dark');sh('cmd uimode night no')
-sh(f'am start -n {P}/.MainActivity');time.sleep(8);shot('app_light');tap('Settings');tap('App update');has('changelog in the real app','Version 0.15');shot('app_log')
+sh(f'am start -n {P}/.MainActivity');time.sleep(8);shot('app_light');tap('Settings');tap('App update');has('changelog in the real app','Version 0.23');shot('app_log')
 lg=sh('logcat -d');check('no crash',not('FATAL EXCEPTION' in lg and P in lg.split('FATAL EXCEPTION')[1][:400]),lg.split('FATAL EXCEPTION')[1][:900] if 'FATAL EXCEPTION' in lg else '');print('\n'.join(l for l in lg.splitlines() if 'S5Vacuum' in l and '!' in l)[-1500:])
 print('RESULT',bad or 'all passed');sys.exit(bool(bad))

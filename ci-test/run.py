@@ -15,7 +15,7 @@ def until(want,s=45,no=False):
 def tap(text,again=True):
     sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml');m=re.search(r'(?:text|content-desc)="'+text+r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x,re.I)
     if not m and again and text in('Pause','Resume'):
-        e=re.search(r'content-desc="Expand"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x[max(0,x.find('S5 Vacuum')-3000):])
+        e=re.search(r'content-desc="Expand"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x[max(0,x.find('Vacuum')-3000):])
         if e:a=list(map(int,e.groups()));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}')
         time.sleep(2);return tap(text,False)
     if not m:print('FAIL no button',text);fails.append('button '+text);return
