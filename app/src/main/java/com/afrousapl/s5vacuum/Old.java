@@ -70,8 +70,8 @@ final class Old {
 
     /** The screens need a WebView from about 2021. Old devices can have one from 2015, which shows an empty page. */
     static void checkWebView(Activity a, android.webkit.WebView w) {
-        w.evaluateJavascript("typeof onReply", r -> {
-            if ("\"function\"".equals(r) || a.isFinishing()) return;
+        w.evaluateJavascript("typeof onReply + typeof document.body.replaceChildren", r -> {
+            if ("\"functionfunction\"".equals(r) || a.isFinishing()) return;
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/(\\d+)").matcher(w.getSettings().getUserAgentString());
             App.log("! The WebView is too old: " + w.getSettings().getUserAgentString());
             needWebView(a, "Android System WebView is too old", "Vacuum uses it to show its screens" + (m.find() ? ", and this device has version " + m.group(1) : "") + ". Update Android System WebView to version 95 or newer, then open Vacuum again.");
