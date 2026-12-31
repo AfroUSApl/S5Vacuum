@@ -1,10 +1,11 @@
 <resources>
     <color name="bg">#F2F5F6</color>
+    <color name="nav">#000000</color>   <!-- the buttons are always white before Android 8 -->
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">#0B7A6E</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/nav</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>
