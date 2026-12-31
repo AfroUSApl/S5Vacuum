@@ -14,6 +14,10 @@ An Android app for robot vacuums running [Valetudo](https://valetudo.cloud), mad
 |---|---|---|
 | ![Robot menu](docs/robot.png) | ![Joystick and speed](docs/manual-control.png) | ![Wear of brushes, filter and sensors](docs/maintenance.png) |
 
+**On a tablet** held sideways:
+
+<img src="docs/tablet.png" width="560" alt="Home and Map on a wide screen, with the menu on the left">
+
 **Home screen widgets**, in light and dark:
 
 ![Four widgets: open the app, Stop/Dock/Find, rooms, and statistics](docs/widgets.png)
