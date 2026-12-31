@@ -15,6 +15,11 @@ def note(w,s=40):
         if w in d.split('mArchive')[0] or w in d:return check('notification '+w,True)
         time.sleep(1)
     check('notification '+w,False,re.findall(r'(?:title|tickerText|text)=.*',d)[:12])
+_exit=sys.exit
+crash=lambda:[print('FATAL',x[:1500],flush=True) for x in sh('logcat -d').split('FATAL EXCEPTION')[1:3]]
+def stop(c=0):
+    crash();print('RESULT',bad or c);_exit(c)
+sys.exit=stop
 def tapre(r):
     for _ in range(12):
         sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml');m=re.search(r'text="('+r+r')"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x,re.I)
@@ -22,7 +27,7 @@ def tapre(r):
         time.sleep(1.5)
     check('tap '+r,False,re.findall(r'text="([^"]+)"',x)[:20]);return False
 sh('input keyevent 82; svc power stayon true')
-sh(f'am start -n {P}/.MainActivity');time.sleep(12);shot(f'a{api}_app');t=text();print(t);old=any('too old' in x for x in t);print('page',"needs a newer WebView, says so" if old else 'shown');check('app opens and is not empty',old or any('Clean everywhere' in x for x in t),t);print(re.findall(r'(?:mCurrentOrientation|mLastOrientation|mRotation)=\S+',sh('dumpsys window'))[:4],re.findall(r'requestedOrientation=-?\d+|mOrientation=-?\d+',sh('dumpsys activity activities')+sh('dumpsys window'))[:6])
+sh(f'am start -n {P}/.MainActivity');time.sleep(12);[print('FATAL',x[:1500],flush=True) for x in sh('logcat -d').split('FATAL EXCEPTION')[1:3]];crash();shot(f'a{api}_app');t=text();print(t);old=any('too old' in x for x in t);print('page',"needs a newer WebView, says so" if old else 'shown');check('app opens and is not empty',old or any('Clean everywhere' in x for x in t),t);print(re.findall(r'(?:mCurrentOrientation|mLastOrientation|mRotation)=\S+',sh('dumpsys window'))[:4],re.findall(r'requestedOrientation=-?\d+|mOrientation=-?\d+',sh('dumpsys activity activities')+sh('dumpsys window'))[:6])
 if old:tap('Close') if any(x=='Close' for x in t) else tap('CLOSE')
 sh('input keyevent 3')
 go('net');o=lg('OLD net done',150);print(o[-3500:]);check('network',o.count('OLD ok')>=5 and 'OLD FAIL' not in o)
@@ -34,4 +39,4 @@ sh('settings put secure install_non_market_apps 1');go('app');time.sleep(24);pri
 print('before',code());go('update');tapre('Download and install');time.sleep(8);shot(f'a{api}_confirm');tapre('Next') if any(x.lower()=='next' for x in text()) else 0;tapre('Install|Update');time.sleep(12);shot(f'a{api}_done');print('after',code(),text()[:12]);check('updated itself',code()==['900'],code())
 sh(f'am start -n {P}/.MainActivity');time.sleep(8);shot(f'a{api}_new');t=text();check('says what is new',any('Updated to' in x for x in t) or any('too old' in x for x in t),t)
 l=sh('logcat -d');k=[b for b in l.split('FATAL EXCEPTION')[1:] if P in b[:400]];check('no crash',not k,k[0][:1200] if k else '');print('\n'.join(x for x in l.splitlines() if 'S5Vacuum' in x and '!' in x)[-2500:])
-print('RESULT',bad or 'all passed');sys.exit(bool(bad))
+print('RESULT',bad or 'all passed');_exit(bool(bad))
