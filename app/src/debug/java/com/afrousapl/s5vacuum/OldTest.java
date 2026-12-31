@@ -24,9 +24,9 @@ public class OldTest extends Activity {
             java.io.File f = new java.io.File(getCacheDir(), "t.jpg");
             int[] want = {1, 6, 3, 8};
             for (int o : want) t("photo turned " + o, () -> {
-                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(4000, 3000, android.graphics.Bitmap.Config.RGB_565); android.graphics.Canvas g = new android.graphics.Canvas(b); g.drawColor(0xFF0000FF);
+                android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(4000, 3000, android.graphics.Bitmap.Config.RGB_565); android.graphics.Canvas g = new android.graphics.Canvas(bm); g.drawColor(0xFF0000FF);
                 android.graphics.Paint p = new android.graphics.Paint(); p.setColor(0xFFFF0000); g.drawRect(0, 0, 4000, 700, p);      // red on top of the stored picture
-                try (java.io.OutputStream x = new java.io.FileOutputStream(f)) { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, x); } b.recycle();
+                try (java.io.OutputStream x = new java.io.FileOutputStream(f)) { bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, x); } bm.recycle();
                 android.media.ExifInterface e = new android.media.ExifInterface(f.getPath()); e.setAttribute("Orientation", "" + o); e.saveAttributes();
                 String r = Photo.keep(this, android.net.Uri.fromFile(f)); android.graphics.Bitmap k = android.graphics.BitmapFactory.decodeFile(Photo.file(this).getPath());
                 int[][] at = {{160, 20}, {300, 160}, {160, 300}, {20, 160}}; int red = -1; for (int i = 0; i < 4; i++) if (android.graphics.Color.red(k.getPixel(at[i][0], at[i][1])) > 180) red = red < 0 ? i : 9;

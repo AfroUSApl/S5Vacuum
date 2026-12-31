@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.9' }
       - run: |
-          pip install -q playwright==1.16.1 'pyee<9'
+          pip install -q playwright==1.16.1 'pyee<9' pillow
           B=https://storage.googleapis.com/chromium-browser-snapshots/Linux_x64
           for r in $(seq 920003 920030) $(seq 919980 920002); do curl -sfL -o c.zip $B/$r/chrome-linux.zip && echo "snapshot $r" && break; done
           unzip -q c.zip; ./chrome-linux/chrome --version
@@ -61,7 +61,7 @@ jobs:
           sed -i 's/versionCode 900/versionCode 23/;s/"9.0"/"0.23"/' app/build.gradle
           sed -i 's#BASE = "https://github.com/AfroUSApl/Vacuum/releases/latest/download/"#BASE = "http://10.0.2.2:8802/"#' app/src/main/java/com/afrousapl/s5vacuum/Updater.java
           (cd /tmp/new && nohup python3 -m http.server 8802 > /dev/null 2>&1 &)
-      - run: gradle --no-daemon assembleDebug
+      - run: pip install -q pillow --break-system-packages; gradle --no-daemon assembleDebug
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
