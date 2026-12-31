@@ -105,10 +105,16 @@ public class MainActivity extends Activity {
     }
 
     /* ---- Files: Android's own file picker chooses the place, so the app needs no storage permission. ---- */
-    private static final int SAVE = 21, OPEN = 22, MAX_FILE = 8_000_000;
+    private static final int SAVE = 21, OPEN = 22, PHOTO = 23, MAX_FILE = 8_000_000;
     private java.io.File waiting() { return new java.io.File(getCacheDir(), "to_save"); }
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == PHOTO) {
+            if (result != RESULT_OK || data == null || data.getData() == null) return;
+            Uri photo = data.getData();
+            new Thread(() -> { String said = Photo.keep(this, photo); runOnUiThread(() -> js("window.onPhoto&&onPhoto(" + JSONObject.quote(said) + ")")); }).start();
+            return;
+        }
         if (code != SAVE && code != OPEN) return;
         Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
         if (uri == null) { js(code == SAVE ? "window.onSaved&&onSaved('')" : "window.onFile&&onFile(null,'')"); return; }
@@ -198,7 +204,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openFile() { runOnUiThread(() -> pick(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), OPEN)); }
         private void pick(Intent i, int code) {
             try { startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE), code); }
-            catch (Exception e) { js(code == SAVE ? "onSaved('failed')" : "onFile(null,'This phone has no file picker.')"); }
+            catch (Exception e) { js(code == PHOTO ? "onPhoto('This device has no file picker.')" : code == SAVE ? "onSaved('failed')" : "onFile(null,'This phone has no file picker.')"); }
         }
 
         /* More apps */
@@ -215,6 +221,15 @@ public class MainActivity extends Activity {
         /** Quarter turns of the map, clockwise. */
         @JavascriptInterface public int mapTurn() { return App.prefs(MainActivity.this).getInt("map_turn", 0); }
         @JavascriptInterface public void setMapTurn(int n) { App.prefs(MainActivity.this).edit().putInt("map_turn", n & 3).apply(); }
+
+        /* The picture on Home */
+        @JavascriptInterface public String pic() { return App.prefs(MainActivity.this).getString("pic", "auto"); }
+        @JavascriptInterface public void setPic(String k) { if (k.matches("[a-z]{1,10}")) App.prefs(MainActivity.this).edit().putString("pic", k).apply(); }
+        @JavascriptInterface public String photo() { return Photo.read(MainActivity.this); }
+        @JavascriptInterface public void pickPhoto() { runOnUiThread(() -> pick(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*"), PHOTO)); }
+        @JavascriptInterface public void removePhoto() { Photo.file(MainActivity.this).delete(); }
+        /** Movement on the screen, but not on old and slow devices. */
+        @JavascriptInterface public boolean lively() { return android.os.Build.VERSION.SDK_INT >= 26; }
 
         /** How the map looks on a tablet held sideways: full, panel or split. */
         @JavascriptInterface public String mapView() { return App.prefs(MainActivity.this).getString("map_view", "full"); }

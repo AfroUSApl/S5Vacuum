@@ -42,6 +42,7 @@ I put Valetudo on my vacuum and I like having it without the cloud, but I did no
 - **Home screen widgets:** open the app and see the battery, Stop/Dock/Find, tap a room to clean it, and statistics
 - **Map backup:** save the map as a file or a picture, and put room names, restricted areas and virtual walls back from a file
 - **Tablets:** turn the tablet sideways and choose how the map looks: full screen, with a control panel beside it, or classic
+- **Your vacuum on the screen:** a small drawing that fits your model, or your own photo, which stays on your device
 - **Theme:** light, dark, or the same as the phone
 - **For vacuums that have them (not tested, see below):** emptying the dustbin, washing and drying the mop, vacuum and mop modes, and simple manual control for older models
 - **Updates:** the app finds its own new versions here on GitHub and installs them when you agree. It can also check whether there is a newer Valetudo

@@ -14,6 +14,11 @@ nav button{flex:1;max-width:186px;border:0;background:none;border-radius:0;color
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-current=page]{color:var(--ac);font-weight:650}
 .typing nav{display:none}
+#homeA{position:relative}#pic{position:absolute;right:0;top:4px;width:128px;height:128px;padding:0;border:0;background:none;z-index:1}#pic>div{width:100%;height:100%}#pic svg.v,#pic img{width:100%;height:100%;display:block}#pic img,#picks img{border-radius:50%;object-fit:cover}#pic img{border:2px solid var(--line)}
+.haspic .status{padding-right:136px;min-height:96px}.haspic .status b{font-size:clamp(27px,9vw,34px)}#pic.off>div{opacity:.4}#pic i{position:absolute;right:4px;bottom:4px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:var(--on);border:3px solid var(--bg);display:flex;align-items:center;justify-content:center;font:800 20px/1 system-ui,Roboto,sans-serif}#pic i.bad{background:var(--bad)}#pic i svg{width:18px;height:18px;fill:currentColor}
+#picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}#picks button{padding:8px 4px;font-size:14px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}#picks button[aria-pressed=true]{background:var(--sel);border-color:var(--ac)}#picks svg,#picks img,#picks s{width:58px;height:58px;display:block}#picks s{border:2px dashed var(--track);border-radius:50%}
+@media(max-width:350px){#pic{width:104px;height:104px}.haspic .status{padding-right:108px}.haspic .status b{font-size:26px}}
+@keyframes go{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-4px,2px) rotate(-7deg)}75%{transform:translate(4px,-2px) rotate(7deg)}}#pic.go>div{animation:go 2.600s ease-in-out infinite}@media (prefers-reduced-motion:reduce){#pic.go>div{animation:none}}
 #mapPage{height:100vh;height:100dvh;max-width:900px;padding-bottom:80px;display:flex;flex-direction:column;gap:10px}
 .mapHead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.mapHead b{font-size:22px}.mapHead span{color:var(--dim)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:3px}
@@ -117,7 +122,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
 }
 </style></head><body>
 <main id="home">
- <div id="homeA"><header><h1>Vacuum</h1></header>
+ <div id="homeA"><button id="pic" aria-label="Change the picture" hidden></button><header><h1>Vacuum</h1></header>
  <div class="status" aria-live="polite"><b id="st">Connecting…</b><span id="sub"></span></div>
  <p class="err" id="err" hidden></p>
  <button id="go" disabled>Clean everywhere</button>
@@ -194,7 +199,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
   <button data-sub="ip"><span><b>Robot IP</b><small id="rowIp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="notes"><span><b>Notifications</b><small id="rowNotes"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="files"><span><b>Map</b><small>Save, export and restore</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button data-sub="theme"><span><b>Theme</b><small id="rowTheme"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button data-sub="theme"><span><b>Appearance</b><small id="rowTheme"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="update"><span><b>App update</b><small id="rowUp"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="val"><span><b>Valetudo update</b><small id="rowVal"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <button data-sub="about"><span><b>About</b><small>This app, the vacuum, and more apps</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -208,9 +213,11 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
     <button id="mbArea" class="wide tog" role="switch"><span></span><i></i></button><button id="mbNames" class="wide tog" role="switch"><span></span><i></i></button>
     <button id="mbGo" class="main" style="margin-top:8px">Restore</button><button id="mbNo" class="wide" style="margin-top:12px">Cancel</button></div>
    <p id="mbMsg" role="status" style="margin:14px 0 0;color:var(--tx)" hidden></p><button id="mbUndo" class="wide" style="margin-top:12px" hidden>Undo the restore</button></div></section>
- <section id="sub-theme" hidden><div class="card">
+ <section id="sub-theme" hidden><div class="card"><h2>Colours</h2>
   <div class="seg" role="group" aria-label="Theme"><button data-theme="auto">Phone</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div>
   <p style="margin:14px 0 0">Phone follows your phone's own light or dark setting.</p></div>
+  <div class="card"><h2>Picture on Home</h2><div id="picks" role="group" aria-label="Picture on Home"></div><p id="picMsg" style="margin:12px 0"></p>
+  <div style="display:grid;gap:10px"><button id="picPick"></button><button id="picDel" hidden>Remove my photo</button></div></div>
   <div class="card" id="viewBox"><h2>Map on a tablet held sideways</h2><div class="seg" role="group" aria-label="Map view"><button data-view="full">Full map</button><button data-view="panel">Panel</button><button data-view="split">Classic</button></div>
   <p style="margin:14px 0 0" id="viewMsg"></p></div></section>
  <section id="sub-ip" hidden><div class="card" id="nameBox"><h2>Robot name</h2>
@@ -638,7 +645,29 @@ function drawDock(){
   $('dkDry').disabled=!ok('idle','drying','pause')||!S.mop;$('dkDry').textContent=st==='drying'?'Stop drying':'Dry the mop'}
 /* The dock needs a moment to report back, so the buttons rest until its status changes, 25 seconds at most. */
 const dockDo=(c,a,say)=>act(c,{action:a},()=>{dkWait=Date.now()+25000;dkWas=S.dock;toast(say)});let dkWas='';
+/* ---- The picture on Home: own simple drawings of the kinds of vacuum there are, or the user's own photo ---- */
+function vac(k){const dark=k==='black',cam=k==='nolaser',dk=k==='dock',[body,edge,lid,ring]=dark?['#2c3439','#66747b','#3d484e','#7d8c94']:['#f4f6f7','#b9c4c9','#dfe5e8','#a3b0b6'],y=dk?92:80;
+  return`<svg class="v" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" aria-hidden="true">${dk?'<rect x="26" y="4" width="108" height="66" rx="16" fill="#8b9aa2"/><path d="M45 14h24a7 7 0 0 1 7 7v24H38V21a7 7 0 0 1 7-7zM91 14h24a7 7 0 0 1 7 7v24H84V21a7 7 0 0 1 7-7z" fill="#5d6b73"/>':''}<path d="M126 ${y-42}l12-12M132 ${y-34}l15-6" stroke="${edge}" stroke-width="3" stroke-linecap="round"/><circle cx="80" cy="${y}" r="62" fill="${edge}"/><circle cx="80" cy="${y}" r="57" fill="${body}"/><path d="M27 ${y+20}h106" stroke="${edge}" stroke-width="2.500"/>${cam?`<rect x="62" y="${y-46}" width="36" height="10" rx="5" fill="#7b8a92"/>`:`<circle cx="80" cy="${y-18}" r="19" fill="${lid}"/><circle cx="80" cy="${y-18}" r="12" fill="${ring}"/>`}<rect x="66" y="${y+31}" width="28" height="9" rx="4.500" fill="${edge}"/></svg>`}
+const PICS={auto:'Automatic',white:'White',black:'Black',dock:'Big dock',nolaser:'No laser',photo:'My photo',none:'No picture'};
+let PIC=Native.pic(),PHOTO=Native.photo(),picWas='';
+/* Valetudo says which model it is, but not its colour. */
+const autoPic=()=>[EMPTYC,WASH,DRY].some(c=>S.caps.includes(c))?'dock':/\b(1C|1T|F9|Z500|P2148)\b/i.test(S.model||'')?'nolaser':'white';
+const picHtml=k=>k==='photo'?`<img alt="" src="data:image/jpeg;base64,${PHOTO}">`:vac(k);
+function drawPic(){let k=PICS[PIC]?PIC:'auto';if(k==='photo'&&!PHOTO)k='auto';if(k==='auto')k=S.online||!picWas?autoPic():picWas;
+  const b=$('pic'),mv=S.online&&['cleaning','returning','moving','manual_control'].includes(S.status)&&Native.lively(),sign=!S.online?'':S.status==='error'?'bad':S.batFlag==='charging'?'charge':'';
+  b.hidden=k==='none';document.body.classList.toggle('haspic',k!=='none');if(k==='none')return picWas='';
+  const id=k+(k==='photo'?PHOTO.length:'');if(b.dataset.k!==id){b.dataset.k=id;b.innerHTML='<div>'+picHtml(k)+'</div>'}picWas=k;
+  b.classList.toggle('go',mv);b.classList.toggle('off',!S.online);
+  if((b.dataset.s||'')!==sign){b.dataset.s=sign;const o=b.querySelector('i');if(o)o.remove()}
+  if(sign&&!b.querySelector('i')){const i=document.createElement('i');i.className=sign;i.innerHTML=sign==='bad'?'!':'<svg viewBox="0 0 24 24"><path d="M13.500 2L5 13.500h5.500L9.500 22 19 10h-6z"/></svg>';b.append(i)}}
+function drawPicks(){
+  $('picks').replaceChildren(...Object.keys(PICS).filter(k=>k!=='photo'||PHOTO).map(k=>{const b=document.createElement('button');b.dataset.pic=k;b.innerHTML=k==='none'?'<s></s>':picHtml(k==='auto'?autoPic():k);b.append(PICS[k]);b.setAttribute('aria-pressed',k===(PIC==='photo'&&!PHOTO?'auto':PIC));b.onclick=()=>setPic(k);return b}));
+  $('picMsg').textContent=PIC==='auto'?'Automatic picks the kind that fits your model. Valetudo does not know the colour, so choose Black yourself.':PIC==='photo'&&PHOTO?'Your photo stays on this device.':'You can also use a photo of your own vacuum. It stays on this device.';
+  $('picPick').textContent=PHOTO?'Choose another photo':'Use my own photo';$('picDel').hidden=!PHOTO}
+function setPic(k){PIC=k;Native.setPic(k);drawPic();drawPicks()}
+window.onPhoto=r=>{if(r==='ok'){PHOTO=Native.photo();$('pic').dataset.k='';setPic('photo');toast('Your photo is on Home now')}else if(r)toast(r)};
 function draw(){
+  drawPic();
   if(dkWait&&(S.dock!==dkWas||Date.now()>dkWait))dkWait=0;drawDock();
   if(sub==='files')drawFiles();
   drawName();
@@ -726,7 +755,7 @@ $('clear').onclick=()=>{S.sel=[];draw()};
 const hasBase=()=>!!JSON.parse(Native.settings()).base;
 let tab='home';
 let sub='';
-const SUBS={ip:'Robot IP',notes:'Notifications',files:'Map',theme:'Theme',update:'App update',val:'Valetudo update',about:'About'},
+const SUBS={ip:'Robot IP',notes:'Notifications',files:'Map',theme:'Appearance',update:'App update',val:'Valetudo update',about:'About'},
   RSUBS={drive:'Manual control',dock:'Dock',plan:'Schedules',planEdit:'Schedule',options:'Options',system:'System options',care:'Maintenance',stats:'Statistics'};
 function showSub(n){
   if(n==='ip'){$('rname').value=S.name||'';const s=JSON.parse(Native.settings());$('addr').value=s.base||'';$('user').value=s.user||'';$('pass').value='';
@@ -736,7 +765,7 @@ function showSub(n){
   $(p+'List').hidden=!!n;$(p+'Back').hidden=!n;$(p+'Title').textContent=list[n]||(p==='robot'?'Robot':'Settings');
   for(const i in list)$('sub-'+i).hidden=i!==n;
   if(n==='files'){B=null;$('mbMsg').hidden=!undo;drawFiles()}
-  if(n==='care'||!n&&p==='robot')loadCare();if(n==='stats')loadStats();if(n==='plan'||!n&&p==='robot')loadPlans();if(n==='options')loadOptions();if(n==='system')loadSystem();if(n==='drive')drawDrive();if(n==='dock')drawDock();
+  if(n==='care'||!n&&p==='robot')loadCare();if(n==='stats')loadStats();if(n==='plan'||!n&&p==='robot')loadPlans();if(n==='options')loadOptions();if(n==='system')loadSystem();if(n==='theme')drawPicks();if(n==='drive')drawDrive();if(n==='dock')drawDock();
   if(n==='update')drawLog(false);if(n==='about'){appsWas='';Native.checkApps(false);drawApps()}
   if(n==='val'){$('valMsg').hidden=$('valLog').hidden=true}
   scrollTo(0,0);
@@ -769,6 +798,7 @@ $('mbSave').onclick=saveBackup;$('mbPic').onclick=savePicture;$('mbOpen').onclic
 $('mbArea').onclick=()=>{B.doAreas=!B.doAreas;drawFiles()};$('mbNames').onclick=()=>{B.doNames=!B.doNames;drawFiles()};
 $('appsChk').onclick=()=>{Native.checkApps(true);appsWas='';drawApps()};
 $('dkEmpty').onclick=()=>dockDo(EMPTYC,'trigger','Emptying the dustbin');$('dkWash').onclick=()=>S.dock==='cleaning'?dockDo(WASH,'stop','Stopping'):dockDo(WASH,'start','Washing the mop');$('dkDry').onclick=()=>S.dock==='drying'?dockDo(DRY,'stop','Stopping'):dockDo(DRY,'start','Drying the mop');
+$('picPick').onclick=()=>Native.pickPhoto();$('picDel').onclick=()=>{Native.removePhoto();PHOTO='';setPic(PIC==='photo'?'auto':PIC)};$('pic').onclick=()=>{show('set');showSub('theme')};
 $('nameSave').onclick=saveName;document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{Native.setTheme(b.dataset.theme);applyTheme()});
 $('valChk').onclick=valCheck;$('valOpen').onclick=()=>{if(!Native.openRobot())toast('Could not open the vacuum page')};
 $('logMore').onclick=()=>drawLog(true);
