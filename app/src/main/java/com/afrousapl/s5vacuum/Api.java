@@ -85,6 +85,7 @@ final class Api {
                 for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
                 in.close();
             }
+            if (code == 200 && method.equals("PUT")) Watcher.told(path, body);
             return new Result(code, new String(out.toByteArray(), StandardCharsets.UTF_8));
         } catch (Exception e) {
             return new Result(0, String.valueOf(e.getMessage()));

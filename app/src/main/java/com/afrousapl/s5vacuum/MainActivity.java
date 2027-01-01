@@ -182,12 +182,14 @@ public class MainActivity extends Activity {
             String what = path.replaceFirst("^/api/v2/(robot/)?(capabilities/)?", "").replaceAll("[0-9a-fA-F-]{30,}", "..");
             if (ok) {
                 if (last.startsWith("! Not reachable")) { last = ""; App.log("Connected again"); }
-                if (!get && !(body != null && body.contains("\"move\""))) App.log(method + " " + what + " ok");
+                if (!get && !(body != null && body.contains("\"move\""))) App.log(method + " " + what + (what.equals("BasicControlCapability") ? " " + body.replaceAll("[^a-z:]", "").replace("action:", "") : "") + " ok");
                 return;
             }
-            String s = r.code == 0 ? "! Not reachable: " + r.body : "! " + method + " " + what + " answered " + r.code;
+            String s = r.code == 0 ? "! Not reachable, network: " + Net.with(prefs.getString("base", "")) + ", " + r.body.replaceAll(" \\(port \\d+\\)", "") : "! " + method + " " + what + " answered " + r.code;
             if (!s.equals(last)) { last = s; App.log(s); }
         }
+        /** Is this device on the vacuum's network: same, other, none or unknown. */
+        @JavascriptInterface public String net() { return Net.with(prefs.getString("base", "")); }
         private int errors;
         @JavascriptInterface public void pageError(String s) { if (errors++ < 20) App.log("! Page: " + (s.length() > 300 ? s.substring(0, 300) : s)); }
 

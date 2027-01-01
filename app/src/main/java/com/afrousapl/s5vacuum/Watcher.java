@@ -4,6 +4,13 @@ package com.afrousapl.s5vacuum;
 final class Watcher {
     static final int NONE = 0, FINISHED = 1, STOPPED = 2, ERROR = 3, END = 4;
     private boolean cleaned, inError;
+    /** The user pressed Stop in this app, a widget or the notification, so "it has stopped" is no news. */
+    private static volatile boolean told;
+    static void told(String path, String body) {
+        if (path.endsWith("/BasicControlCapability")) told = body != null && body.contains("\"stop\"");
+        else if (path.endsWith("/ZoneCleaningCapability") || path.endsWith("/MapSegmentationCapability")) told = false;
+    }
+
     private int waiting, idle, full, errors;
 
     /** Called about every 10 seconds. END means stop watching without telling the user anything. */
@@ -26,7 +33,7 @@ final class Watcher {
                 return FINISHED;
             case "idle":
                 if (!cleaned && !after) break;
-                return ++idle >= 2 ? (after ? END : STOPPED) : keep(after);
+                return ++idle >= 2 ? (after || told ? END : STOPPED) : keep(after);
             default: if (!cleaned) break; return NONE;
         }
         return ++waiting >= 12 ? END : NONE;                           // the clean never started
