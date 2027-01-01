@@ -84,7 +84,16 @@ Give the vacuum a fixed address in your router (a static DHCP lease), so the app
 
 ## Privacy
 
-The app talks to two places only: your vacuum, and GitHub to look for new versions of this app and, when you open **Settings → About**, of my other apps. You can turn off the automatic check in **Settings → App update**. It sends no usage data, and has no ads or tracking. The vacuum's address and login stay on your phone.
+The app has no ads, no accounts and no tracking. The vacuum's address and login stay on your device. Only these ever leave your home network:
+
+| What | When | What is sent |
+|---|---|---|
+| **Update check** | By itself, unless you turn it off in **Settings → App update** | A download of a small file from GitHub, nothing about you |
+| **More apps** | Only when you open **Settings → About** | The same, for my other apps |
+| **Usage stats** | Only if you tap **Yes, count me**. The app asks once | One line after installing and after each update: the versions of the app, Android and Valetudo, and the models of your device and vacuum |
+| **Report** | Only when you tap **Send** in **Settings → About** | Your message, the same versions and models, what your vacuum supports, and the app's latest log lines. You see all of it first |
+
+Your map, room names, the vacuum's address and name, your login and your photo are never added, and the app takes them out of the log. What you write in the message yourself is sent as it is. Stats and reports go into a Google Form that only I can read, without an account. Change your answer about the stats any time in **Settings → About**.
 
 ## Build it yourself
 
