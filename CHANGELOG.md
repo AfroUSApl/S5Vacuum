@@ -1,5 +1,12 @@
 # Changes
 
+## 0.27 (code 27)
+
+- Away from home, the app now says that you're not on the vacuum's network, instead of a general error
+- No notification that the vacuum has stopped when you pressed Stop yourself
+- Reports say if this device is on the vacuum's network, its screen size and how fast the map is drawn. They warn you if the vacuum is not connected
+- Usage stats, if you said yes, are sent straight away
+
 ## 0.26 (code 26)
 
 - Send a report to the developer from Settings > About. You see everything first, and private details are taken out of the log

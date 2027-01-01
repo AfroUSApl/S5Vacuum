@@ -91,7 +91,7 @@ The app has no ads, no accounts and no tracking. The vacuum's address and login 
 | **Update check** | By itself, unless you turn it off in **Settings → App update** | A download of a small file from GitHub, nothing about you |
 | **More apps** | Only when you open **Settings → About** | The same, for my other apps |
 | **Usage stats** | Only if you tap **Yes, count me**. The app asks once | One line after installing and after each update: the versions of the app, Android and Valetudo, and the models of your device and vacuum |
-| **Report** | Only when you tap **Send** in **Settings → About** | Your message, the same versions and models, what your vacuum supports, and the app's latest log lines. You see all of it first |
+| **Report** | Only when you tap **Send** in **Settings → About** | Your message, the same versions and models, what your vacuum supports, whether your device is on the same network, its screen size, how fast the map is drawn, and the app's latest log lines. You see all of it first |
 
 Your map, room names, the vacuum's address and name, your login and your photo are never added, and the app takes them out of the log. What you write in the message yourself is sent as it is. Stats and reports go into a Google Form that only I can read, without an account. Change your answer about the stats any time in **Settings → About**.
 

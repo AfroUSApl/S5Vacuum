@@ -106,19 +106,21 @@ final class Reports {
                 new AlertDialog.Builder(a).setTitle("Count me in?").setCancelable(false)
                         .setMessage("This helps the developer see which vacuums the app works with. After installing and after each update, it sends one line:\n\n" + line(me, vacuum, valetudo)
                                 + "\n\nNever your map, rooms, address or names. You can change this in Settings > About.")
-                        .setPositiveButton("Yes, count me", (d, i) -> { asking = false; choose(a, true); })
+                        .setPositiveButton("Yes, count me", (d, i) -> { asking = false; choose(a, true); send(a.getApplicationContext(), code, line(me, vacuum, valetudo)); })
                         .setNegativeButton("No thanks", (d, i) -> { asking = false; choose(a, false); }).show();
             });
             return true;
         }
-        if (sending) return true;
+        send(a.getApplicationContext(), code, line(me, vacuum, valetudo));
+        return false;                 // if it failed, the next start of the app tries again
+    }
+    private static synchronized void send(Context c, long code, String line) {
+        if (sending) return;
         sending = true;
-        Context c = a.getApplicationContext();
         new Thread(() -> {
-            if (post(c, STATS, STATS_FIELD, line(me, vacuum, valetudo))) { App.prefs(c).edit().putLong("stats_sent", code).apply(); App.log("Usage stats sent"); }
+            if (post(c, STATS, STATS_FIELD, line)) { App.prefs(c).edit().putLong("stats_sent", code).apply(); App.log("Usage stats sent"); }
             sending = false;
         }).start();
-        return false;                 // if it failed, the next start of the app tries again
     }
     static String line(PackageInfo me, String vacuum, String valetudo) {
         return "event=" + (me.firstInstallTime == me.lastUpdateTime ? "install" : "update") + "; version=" + me.versionName + "; android=" + Build.VERSION.RELEASE + "; device=" + Build.MODEL

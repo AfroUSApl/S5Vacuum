@@ -20,7 +20,7 @@ public class WatchService extends Service {
     private PowerManager.WakeLock wake;
     private Watcher watcher;
     private long began, lastSeen;
-    private String shown = "";
+    private String shown = "", logged = "";
 
     static boolean wants(Context c, String k) { return App.prefs(c).getBoolean("note_" + k, true); }
     static boolean allowed(Context c) {
@@ -133,7 +133,9 @@ public class WatchService extends Service {
         Widgets.seen(this, status, battery);
         String bat = battery < 0 ? "" : "Battery " + battery + "%";
         int what = watcher.step(status, flag, battery);
-        App.log("Status " + status + "/" + flag + " " + battery + "% -> " + what);
+        String now = status + "/" + flag;
+        if (!now.equals(logged) || what != Watcher.NONE) App.log("Status " + now + " " + battery + "%" + (what == Watcher.NONE ? "" : " -> " + what));
+        logged = now;
         switch (what) {
             case Watcher.FINISHED:
                 if (wants(this, "done")) alert(this, "The vacuum is back on its dock", summary(bat));

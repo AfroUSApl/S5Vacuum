@@ -261,6 +261,7 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
    <div id="repBox" hidden><label>What happened, and what did you expect?<textarea id="repSay" rows="4" maxlength="3000"></textarea></label>
     <p style="margin:14px 0 6px">This is what will be sent:</p><pre id="repText" tabindex="0"></pre>
     <p style="margin:10px 0">The vacuum's address, your login, and the names of the vacuum and rooms are taken out of the log. What you write yourself is sent as it is.</p>
+    <p id="repOff" class="err" style="margin:10px 0" hidden>The vacuum is not connected, so this report says little about it. If you can, go back to your home Wi-Fi and write it there.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button id="repNo">Cancel</button><button id="repSend" class="main">Send</button></div></div>
    <button id="repCopy" class="wide" style="margin-top:10px" hidden>Copy the report number</button>
    <button class="wide tog" id="cnt" role="switch" style="margin-top:14px"><span>Usage stats</span><i></i></button>
@@ -282,11 +283,12 @@ let seq=0,wait={},timer,visible=true,polling=false,loaded=false,busy=false;
 let S={online:false,status:'',flag:'none',caps:[],rooms:[],sel:[],passes:1,maxPasses:1,order:false,fan:[],water:[],modes:[],modeNow:'',parts:[],dock:'',mop:false,fanNow:'',waterNow:'',tank:false};
 window.onReply=(id,code,body)=>{const w=wait[id];if(w){delete wait[id];w({code,body})}};
 const raw=(m,p,b)=>new Promise(r=>{const id=++seq;wait[id]=r;Native.request(id,m,'/api/v2'+p,b?JSON.stringify(b):'')});
+const away=()=>({none:'This device has no network. Turn on Wi-Fi.',other:"You're not on the vacuum's network. Connect to your home Wi-Fi, because the app only works there.",same:"The vacuum doesn't answer. Check that it's switched on, and that its address in Settings is right."})[Native.net()]||"Can't reach the vacuum. Check that you're on home Wi-Fi and the address in Settings is right.";
 async function api(m,p,b){
   const r=await raw(m,p,b);
   if(r.code>=200&&r.code<300){try{return JSON.parse(r.body)}catch(e){return null}}
   const e=new Error(r.code===401?'Wrong username or password. Check Settings.':
-    r.code===0?"Can't reach the vacuum. Check that you're on home Wi-Fi and the address in Settings is right.":
+    r.code===0?away():
     'The vacuum refused that (error '+r.code+').');
   e.code=r.code;throw e;
 }
@@ -747,9 +749,9 @@ async function poll(){
 }
 /* ---- Reports and usage stats. Native shows the question, takes private words out of the log and does the sending. ---- */
 let counted=false,upAt=0,REP='';
-function countMe(){if(counted||tab!=='home'||D.on||!S.model||S.model==='Unknown')return;upAt=upAt||Date.now();if(Date.now()-upAt>8000)counted=!Native.stats(S.model,S.val||'Unknown')}
+function countMe(){const yes=Native.statsOn();if(counted||!yes&&tab!=='home'||D.on||!S.model||S.model==='Unknown')return;if(yes){counted=!Native.stats(S.model,S.val||'Unknown');return}upAt=upAt||Date.now();if(Date.now()-upAt>8000)counted=!Native.stats(S.model,S.val||'Unknown')}
 function repDraw(){const s=$('repSay').value.trim();$('repText').textContent=REP.replace('\n','\n'+(s?'\nMessage:\n'+s+'\n\n':''))}
-$('repNew').onclick=()=>{const on=S.online;REP=Native.report(JSON.stringify({about:{Vacuum:on?S.model:'not connected',Valetudo:on?S.val:'-',Status:on?S.status+(S.errText?', '+S.errText:''):'-',Supports:S.caps.map(c=>c.replace(/Capability$/,'')).join(', ')||'-',Modes:S.modes.join(', ')||'-',Map:M.img?'yes':'not loaded',Rooms:String(S.rooms.length)},private:[S.name,...S.rooms.map(r=>r.name)].filter(Boolean)}));
+$('repNew').onclick=()=>{const on=S.online,ms=M.ms.slice().sort((a,b)=>a-b);$('repOff').hidden=on;REP=Native.report(JSON.stringify({about:{Vacuum:on?S.model:'not connected',Valetudo:on?S.val:'-',Status:on?S.status+(S.errText?', '+S.errText:''):'-',Supports:S.caps.map(c=>c.replace(/Capability$/,'')).join(', ')||'-',Modes:S.modes.join(', ')||'-',Map:M.img?'yes':'not loaded',Rooms:String(S.rooms.length),Network:({same:'same as the vacuum',other:'not the one the vacuum is on',none:'none'})[Native.net()]||'unknown',Screen:innerWidth+' x '+innerHeight+', '+(Math.round(devicePixelRatio*100)/100)+'x'+(WIDE.matches?', map view '+VIEW:''),'Map drawing':ms.length?'usually '+ms[ms.length>>1]+' ms, slowest '+ms[ms.length-1]+' ms':'-'},private:[S.name,...S.rooms.map(r=>r.name)].filter(Boolean)}));
   $('repBox').hidden=false;$('repNew').hidden=$('repCopy').hidden=true;repDraw()};
 $('repSay').oninput=repDraw;
 const repEnd=()=>{$('repBox').hidden=true;$('repNew').hidden=false;$('repSend').disabled=$('repNo').disabled=false;$('repSend').textContent='Send'};
@@ -841,7 +843,7 @@ $('save').onclick=()=>{if(!$('addr').value.trim()){$('setErr').textContent='Type
 window.goBack=()=>{if(tab==='home')return false;if(sub&&hasBase()){up();return true}show('home');return true};
 window.appVisible=v=>{visible=v;if(v&&sub==='about'){appsWas='';setTimeout(drawApps,0)}if(!v)driveLost();else if(sub==='options')loadOptions();else if(sub==='system')loadSystem();if(v)M.last=0;clearTimeout(timer);if(v&&hasBase())poll()};
 /* ---- Map. Pixels are map cells; entity points are in cm, so they are divided by pixelSize. ---- */
-const M={turn:Native.mapTurn()&3,img:null,ids:null,box:null,rooms:[],ents:[],px:5,z:1,ox:0,oy:0,last:0,busy:false,raw:''};
+const M={turn:Native.mapTurn()&3,img:null,ids:null,box:null,rooms:[],ents:[],px:5,z:1,ox:0,oy:0,last:0,busy:false,raw:'',ms:[]};
 /* Map colours for the dark and the light theme. */
 const MAPC={dark:{tint:['#2f5d78','#6b5a8c','#7a6636','#3f6e4f','#80504f','#4b6670'],sel:'#2bb3a3',floor:'#34434a',wall:'#cfdcdf',path:'rgba(255,255,255,.6)',zone:'#ffffff',zfill:'rgba(255,255,255,.16)',nogo:'#ff6f5e',nomop:'#7db4ff',label:'#ffffff',halo:'rgba(8,14,17,.85)',edge:'#ffffff'},
   light:{tint:['#b9d9ec','#d8cbee','#efdfb0','#c3e3c9','#f0cbc6','#cfdce1'],sel:'#4cc4b5',floor:'#dfe6e8',wall:'#40535c',path:'rgba(20,45,58,.55)',zone:'#14232a',zfill:'rgba(20,35,42,.10)',nogo:'#d23b2a',nomop:'#2b6fd0',label:'#14232a',halo:'rgba(255,255,255,.9)',edge:'#14232a'}};
@@ -904,7 +906,8 @@ function paint(){
   $('mapBox').style.visibility=M.img?'':'hidden';
   $('noMap').hidden=!!M.img&&S.online;$('noMap').textContent=S.online?'Waiting for the map…':hasBase()?'Not connected to the vacuum.'+(M.img?' This is the last map.':''):'Set the vacuum address in Settings first.';
   if(!M.img||tab!=='mapPage')return;
-  drawMap($('map'),view(),devicePixelRatio||1);
+  const t0=performance.now();drawMap($('map'),view(),devicePixelRatio||1);
+  requestAnimationFrame(()=>setTimeout(()=>{M.ms.push(Math.round(performance.now()-t0));if(M.ms.length>200)M.ms.shift()}));      /* until it is on the screen, for a report */
   $('fit').hidden=M.z===1&&!(floating()&&(M.ox||M.oy));
 }
 function drawMap(c,v,r,back){
