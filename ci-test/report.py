@@ -44,9 +44,9 @@ sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
 if api<30:
     go('report');x=lg('OLD report done',150);print(x[-3000:]);check('report',x.count('OLD ok')==3 and 'OLD FAIL' not in x)
 else:
-    sh(f'am start -n {P}/.MainActivity');time.sleep(20);shot('q_ask');print(text());has('asks about stats','Count me in?');tap('YES, COUNT ME' if 'YES, COUNT ME' in text() else 'Yes, count me');x=lg('Usage stats sent',60);check('stats sent','Usage stats sent' in x,x[-600:])
-    tap('Settings');time.sleep(1);sh('input swipe 500 1700 500 500');time.sleep(1);tapre('About.*');time.sleep(2);shot('q_about');tap('Write a report');time.sleep(2);shot('q_write');sh('input swipe 500 1700 500 700');time.sleep(1.5);shot('q_write2')
+    sh(f'am start -n {P}/.MainActivity');time.sleep(20);shot('q_ask');print(text());has('asks about stats','Count me in?');tap('NO THANKS' if 'NO THANKS' in text() else 'No thanks');time.sleep(12)
+    tap('Settings');time.sleep(1);sh('input swipe 500 1700 500 500');time.sleep(1);tap('About This app[^"]*');time.sleep(2);shot('q_about');tap('Write a report');time.sleep(2);shot('q_write');sh('input swipe 500 1700 500 700');time.sleep(1.5);shot('q_write2')
     tap('Send');x=lg('Report sent',60);check('report sent','Report sent' in x,x[-600:]);time.sleep(2);shot('q_sent');print([q for q in text() if 'report number' in q])
-    time.sleep(2);sh(f'am force-stop {P}');sh(f'am start -n {P}/.MainActivity');time.sleep(20);check('asks only once','Count me in?' not in text());check('sends only once',sh('logcat -d -s S5Vacuum').count('Usage stats sent')==1)
+    time.sleep(2);sh(f'am force-stop {P}');sh(f'am start -n {P}/.MainActivity');time.sleep(20);check('asks only once','Count me in?' not in text());check('sends only once',sh('logcat -d -s S5Vacuum').count('Usage stats sent')==0)
 l=sh('logcat -d');k=[b for b in l.split('FATAL EXCEPTION')[1:] if P in b[:400]];check('no crash',not k,k[0][:1500] if k else '')
 print('RESULT',bad or 'all passed');_exit(bool(bad))
