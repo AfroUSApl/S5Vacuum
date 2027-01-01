@@ -170,8 +170,34 @@ public class MainActivity extends Activity {
             if ((path.equals(DRIVE) || path.equals(STEPS)) && method.equals("PUT") && !drive(path, body)) { runOnUiThread(() -> js("onReply(" + id + ",-1,'')")); return; }
             pool.execute(() -> {
                 Api.Result r = Api.call(base, user, pass, method, path, body);
+                note(method, path, body, r);
                 runOnUiThread(() -> js("onReply(" + id + "," + r.code + "," + JSONObject.quote(r.body) + ")"));
             });
+        }
+
+        private String last = "";
+        /** For the log: what was asked of the vacuum and what went wrong, once each. Never what the vacuum answered. */
+        private synchronized void note(String method, String path, String body, Api.Result r) {
+            boolean ok = r.code == 200, get = method.equals("GET");
+            String what = path.replaceFirst("^/api/v2/(robot/)?(capabilities/)?", "").replaceAll("[0-9a-fA-F-]{30,}", "..");
+            if (ok) {
+                if (last.startsWith("! Not reachable")) { last = ""; App.log("Connected again"); }
+                if (!get && !(body != null && body.contains("\"move\""))) App.log(method + " " + what + " ok");
+                return;
+            }
+            String s = r.code == 0 ? "! Not reachable: " + r.body : "! " + method + " " + what + " answered " + r.code;
+            if (!s.equals(last)) { last = s; App.log(s); }
+        }
+        private int errors;
+        @JavascriptInterface public void pageError(String s) { if (errors++ < 20) App.log("! Page: " + (s.length() > 300 ? s.substring(0, 300) : s)); }
+
+        @JavascriptInterface public String report(String facts) { return Reports.text(MainActivity.this, facts); }
+        @JavascriptInterface public void sendReport(String text) { new Thread(() -> { boolean ok = Reports.report(MainActivity.this, text); runOnUiThread(() -> js("window.onReport&&onReport(" + ok + ")")); }).start(); }
+        @JavascriptInterface public boolean stats(String vacuum, String valetudo) { return Reports.stats(MainActivity.this, vacuum, valetudo); }
+        @JavascriptInterface public boolean statsOn() { return Reports.choice(MainActivity.this) == Reports.YES; }
+        @JavascriptInterface public void setStats(boolean on) { Reports.choose(MainActivity.this, on); }
+        @JavascriptInterface public void copy(String s) {
+            runOnUiThread(() -> getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("Vacuum", s)));
         }
 
         /** The same text as CHANGELOG.md on GitHub. */

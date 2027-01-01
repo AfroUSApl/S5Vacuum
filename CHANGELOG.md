@@ -1,5 +1,10 @@
 # Changes
 
+## 0.26 (code 26)
+
+- Send a report to the developer from Settings > About. You see everything first, and private details are taken out of the log
+- Usage stats, only if you say yes. The app asks once, and you can change it in Settings > About
+
 ## 0.25 (code 25)
 
 - A small picture of the vacuum on Home. The app picks one that fits your model, or choose another in Settings > Appearance

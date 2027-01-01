@@ -14,6 +14,8 @@ nav button{flex:1;max-width:186px;border:0;background:none;border-radius:0;color
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-current=page]{color:var(--ac);font-weight:650}
 .typing nav{display:none}
+textarea{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;resize:vertical}
+#repText{margin:0;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace;background:var(--mapbg);border:1px solid var(--line);border-radius:12px;padding:10px;user-select:text}
 #homeA{position:relative}#pic{position:absolute;right:0;top:4px;width:128px;height:128px;padding:0;border:0;background:none;z-index:1}#pic>div{width:100%;height:100%}#pic svg.v,#pic img{width:100%;height:100%;display:block}#pic img,#picks img{border-radius:50%;object-fit:cover}#pic img{border:2px solid var(--line)}
 .haspic .status{padding-right:136px;min-height:96px}.haspic .status b{font-size:clamp(27px,9vw,34px)}#pic.off>div{opacity:.4}#pic i{position:absolute;right:4px;bottom:4px;width:34px;height:34px;border-radius:50%;background:var(--ac);color:var(--on);border:3px solid var(--bg);display:flex;align-items:center;justify-content:center;font:800 20px/1 system-ui,Roboto,sans-serif}#pic i.bad{background:var(--bad)}#pic i svg{width:18px;height:18px;fill:currentColor}
 #picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}#picks button{padding:8px 4px;font-size:14px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}#picks button[aria-pressed=true]{background:var(--sel);border-color:var(--ac)}#picks svg,#picks img,#picks s{width:58px;height:58px;display:block}#picks s{border:2px dashed var(--track);border-radius:50%}
@@ -252,7 +254,17 @@ input{display:block;width:100%;margin-top:6px;font:inherit;color:var(--tx);backg
   <p style="margin:14px 0 0">This only checks. To install, open Valetudo in the browser and use Updater in its menu, with the vacuum on its dock.</p></section>
  <section id="sub-about" hidden><div class="card">
   <dl><dt>App</dt><dd>Vacuum <span class="ver"></span></dd><dt>Model</dt><dd id="abModel">Not connected</dd><dt>Valetudo</dt><dd id="abVal">Not connected</dd></dl>
-  <p style="margin:14px 0 0">Talks to the vacuum directly on your home network. No cloud and no account. Not affiliated with Valetudo or Roborock.</p></div>
+  <p style="margin:14px 0 0">Talks to the vacuum directly on your home network. No cloud and no account, and nothing is sent to the developer unless you say so. Not affiliated with Valetudo or Roborock.</p></div>
+  <div class="card"><h2>Help make it better</h2>
+   <p id="repMsg" role="status" style="margin:0 0 12px">Something not working, or does it work with your vacuum? Send a report to the developer. You see all of it first.</p>
+   <button id="repNew" class="wide">Write a report</button>
+   <div id="repBox" hidden><label>What happened, and what did you expect?<textarea id="repSay" rows="4" maxlength="3000"></textarea></label>
+    <p style="margin:14px 0 6px">This is what will be sent:</p><pre id="repText" tabindex="0"></pre>
+    <p style="margin:10px 0">The vacuum's address, your login, and the names of the vacuum and rooms are taken out of the log. What you write yourself is sent as it is.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button id="repNo">Cancel</button><button id="repSend" class="main">Send</button></div></div>
+   <button id="repCopy" class="wide" style="margin-top:10px" hidden>Copy the report number</button>
+   <button class="wide tog" id="cnt" role="switch" style="margin-top:14px"><span>Usage stats</span><i></i></button>
+   <p style="margin:6px 0 0">If on, one line after installing and after each update: versions of the app, Android and Valetudo, and the models of this device and your vacuum.</p></div>
   <div class="card"><h2>More apps</h2><p style="margin:0">Free apps by the same developer.</p><div id="apps"></div>
    <p style="margin:16px 0 12px">Downloads come from each app's GitHub page and are checked before Android installs them. Android asks you first.</p>
    <button id="appsChk" class="wide">Check for new versions</button><p id="appsMsg" class="err" role="status" style="margin:12px 0 0" hidden></p></div></section>
@@ -674,6 +686,7 @@ function draw(){
   if(sub==='drive')drawDrive();
   drawNotes();
   drawTools();
+  $('cnt').setAttribute('aria-checked',Native.statsOn());
   $('rowUp').textContent=$('upState').textContent=Native.updateState();$('auto').setAttribute('aria-checked',Native.autoUpdate());
   $('st2').textContent=$('st').textContent;$('sub2').textContent=$('sub').textContent;$('abModel').textContent=S.online&&S.model||'Not connected';$('abVal').textContent=$('valNow').textContent=S.online&&S.val||'Not connected';$('rowVal').textContent=S.online&&S.val?'Installed: '+S.val:'Not connected';$('valChk').disabled=!S.online||valBusy;
   const on=S.online,n=S.sel.length;
@@ -727,10 +740,24 @@ async function poll(){
     S.online=true;showErr(S.errText);$('st').textContent=NAMES[S.status]||cap(S.status);
     $('sub').textContent=S.bat==null?'':`Battery ${S.bat}%`+(S.batFlag==='charging'?', charging':'');
     if(S.status==='cleaning')Native.watch();
+    countMe();
     pullMap();if(sub==='stats'&&moving()&&Date.now()-statAt>9000)loadStats();
   }catch(e){S.online=false;loaded=false;$('st').textContent='Not connected';$('sub').textContent='';showErr(e.message)}
   polling=false;draw();if(visible&&hasBase())timer=setTimeout(poll,S.online?3000:6000);
 }
+/* ---- Reports and usage stats. Native shows the question, takes private words out of the log and does the sending. ---- */
+let counted=false,upAt=0,REP='';
+function countMe(){if(counted||tab!=='home'||D.on||!S.model||S.model==='Unknown')return;upAt=upAt||Date.now();if(Date.now()-upAt>8000)counted=!Native.stats(S.model,S.val||'Unknown')}
+function repDraw(){const s=$('repSay').value.trim();$('repText').textContent=REP.replace('\n','\n'+(s?'\nMessage:\n'+s+'\n\n':''))}
+$('repNew').onclick=()=>{const on=S.online;REP=Native.report(JSON.stringify({about:{Vacuum:on?S.model:'not connected',Valetudo:on?S.val:'-',Status:on?S.status+(S.errText?', '+S.errText:''):'-',Supports:S.caps.map(c=>c.replace(/Capability$/,'')).join(', ')||'-',Modes:S.modes.join(', ')||'-',Map:M.img?'yes':'not loaded',Rooms:String(S.rooms.length)},private:[S.name,...S.rooms.map(r=>r.name)].filter(Boolean)}));
+  $('repBox').hidden=false;$('repNew').hidden=$('repCopy').hidden=true;repDraw()};
+$('repSay').oninput=repDraw;
+const repEnd=()=>{$('repBox').hidden=true;$('repNew').hidden=false;$('repSend').disabled=$('repNo').disabled=false;$('repSend').textContent='Send'};
+$('repNo').onclick=repEnd;$('repSend').onclick=()=>{$('repSend').disabled=$('repNo').disabled=true;$('repSend').textContent='Sending…';Native.sendReport($('repText').textContent)};
+window.onReport=ok=>{repEnd();if(!ok){$('repBox').hidden=false;$('repNew').hidden=true;toast('Not sent. Check that this device has internet access, then try again.');return}
+  const id=(REP.match(/report ([0-9A-F]{8})/)||[])[1];$('repSay').value='';$('repMsg').textContent='Thank you! Your report number is '+id+'. Mention it if you also write on GitHub.';$('repCopy').hidden=false;$('repCopy').onclick=()=>{Native.copy(id);toast('Copied')}};
+$('cnt').onclick=()=>{Native.setStats(!Native.statsOn());counted=false;draw()};
+addEventListener('error',e=>Native.pageError(e.message+' at '+e.lineno+':'+e.colno));addEventListener('unhandledrejection',e=>Native.pageError('promise: '+(e.reason&&e.reason.message||e.reason)));
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,3500)}
 async function act(path,body,done){
   if(busy)return;busy=true;draw();

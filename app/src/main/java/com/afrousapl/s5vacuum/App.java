@@ -10,7 +10,29 @@ import android.util.Log;
 final class App {
     static final Handler ui = new Handler(Looper.getMainLooper());
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("updates", Context.MODE_PRIVATE); }
-    static void log(String s) { Log.i("S5Vacuum", s); }
+    static java.io.File logFile;
+    /** Also kept on the device, for a report that the user may send. */
+    static synchronized void log(String s) {
+        Log.i("S5Vacuum", s);
+        if (logFile == null) return;
+        try {
+            if (logFile.length() > 200_000) {
+                String keep = lastLog(600);
+                try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(logFile), "UTF-8")) { w.write(keep + "\n"); }
+            }
+            try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(logFile, true), "UTF-8")) {
+                w.write(new java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()) + " " + s.replace('\n', ' ') + "\n");
+            }
+        } catch (java.io.IOException e) { /* the log must never stop the app */ }
+    }
+    static synchronized String lastLog(int lines) {
+        if (logFile == null || !logFile.exists()) return "";
+        java.util.ArrayDeque<String> d = new java.util.ArrayDeque<>();
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(logFile), "UTF-8"))) {
+            for (String l; (l = r.readLine()) != null; ) { d.add(l); if (d.size() > lines) d.remove(); }
+        } catch (java.io.IOException e) { return ""; }
+        return android.text.TextUtils.join("\n", d);
+    }
     private App() {}
 }
 
