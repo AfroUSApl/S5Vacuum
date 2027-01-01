@@ -20,6 +20,14 @@ public class OldTest extends Activity {
         if (what.equals("alert")) t("alert", () -> { WatchService.alert(this, "Test from Vacuum", "Notifications are working."); return ""; });
         if (what.equals("noteset")) t("noteset", () -> { startActivity(Old.noteSettings(this)); return ""; });
         if (what.equals("app")) t("app", () -> { OtherApps.install(this, "Polperro30L"); new Handler().postDelayed(() -> App.log("OLD list " + OtherApps.list(this)), 20000); return ""; });
+        if (what.equals("report")) new Thread(() -> {
+            getSharedPreferences("robot", MODE_PRIVATE).edit().putString("base", "http://10.0.2.2:8801").putString("user", "tomek").putString("pass", "geheim99").commit();
+            App.log("Trying /10.0.2.2:8801 as tomek with geheim99 for Living room, file /storage/emulated/0/a.jpg");
+            t("report text", () -> { String r = Reports.text(this, "{\"about\":{\"Vacuum\":\"Test\"},\"private\":[\"Living room\"]}"); for (String x : new String[]{"10.0.2.2", "tomek", "geheim99", "Living room", "a.jpg"}) if (r.contains(x)) throw new Exception("has " + x); if (!r.contains("Trying /[private]:8801 as [private] with [private] for [private], file [file]")) throw new Exception(r); return r.length() + r.substring(0, 150); });
+            t("report sent", () -> { if (!Reports.report(this, "TEST, please delete. Simulated Android " + android.os.Build.VERSION.RELEASE + " while building v0.26.\n" + new String(new char[30000]).replace('\0', 'x'))) throw new Exception("no"); return "yes"; });
+            t("stats sent", () -> { App.prefs(this).edit().putInt("stats", 1).remove("stats_sent").commit(); Reports.stats(this, "TEST simulated", "TEST"); for (int i = 0; i < 40 && App.prefs(this).getLong("stats_sent", 0) == 0; i++) SystemClock.sleep(500); if (App.prefs(this).getLong("stats_sent", 0) == 0) throw new Exception("no"); return "yes"; });
+            App.log("OLD report done");
+        }).start();
         if (what.equals("photo")) new Thread(() -> {
             java.io.File f = new java.io.File(getCacheDir(), "t.jpg");
             int[] want = {1, 6, 3, 8};

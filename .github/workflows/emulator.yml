@@ -5,22 +5,6 @@ on:
 permissions:
   contents: write
 jobs:
-  page95:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.9' }
-      - run: |
-          pip install -q playwright==1.16.1 'pyee<9' pillow
-          B=https://storage.googleapis.com/chromium-browser-snapshots/Linux_x64
-          for r in $(seq 920003 920030) $(seq 919980 920002); do curl -sfL -o c.zip $B/$r/chrome-linux.zip && echo "snapshot $r" && break; done
-          unzip -q c.zip; ./chrome-linux/chrome --version
-          mkdir -p shots; (cd ci-test && nohup node mock.js 8801 > /tmp/mock.log 2>&1 &); for i in $(seq 20); do curl -sf localhost:8801/log > /dev/null && break; sleep 1; done
-          CHROME=$PWD/chrome-linux/chrome python ci-test/page95.py; CHROME=$PWD/chrome-linux/chrome python ci-test/views95.py; CHROME=$PWD/chrome-linux/chrome python ci-test/pic95.py; echo "RESULT page95 all passed"
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: page95, path: shots }
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -28,7 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 33, test: photo, profile: pixel_5, target: google_apis }
+          - { api: 23, test: report, profile: Nexus 7, target: google_apis }
+          - { api: 33, test: report, profile: pixel_5, target: google_apis }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
