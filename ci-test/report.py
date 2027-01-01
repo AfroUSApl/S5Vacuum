@@ -46,7 +46,9 @@ if api<30:
 else:
     sh(f'am start -n {P}/.MainActivity');time.sleep(25)
     for _ in range(4):
-        if 'Wait' in text():tap('Wait');time.sleep(12)
+        t=text()
+        if 'Wait' in t:tap('Wait');time.sleep(12)
+        elif 'Count me in?' not in t:print('APP',sh(f'pidof {P}').strip(),flush=True);sh(f'am start -n {P}/.MainActivity');time.sleep(18)
     shot('q_ask');print(text());has('asks about stats','Count me in?');tap('NO THANKS' if 'NO THANKS' in text() else 'No thanks');time.sleep(12)
     tap('Settings');time.sleep(1);sh('input swipe 500 1700 500 500');time.sleep(1);tap('About This app[^"]*');time.sleep(2);shot('q_about');tap('Write a report');time.sleep(2);shot('q_write');sh('input swipe 500 1700 500 700');time.sleep(1.5);shot('q_write2')
     tap('Send');x=lg('Report sent',60);check('report sent','Report sent' in x,x[-600:]);time.sleep(2);shot('q_sent');print([q for q in text() if 'report number' in q])
