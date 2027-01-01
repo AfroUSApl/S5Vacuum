@@ -28,6 +28,7 @@ public class OldTest extends Activity {
             t("stats sent", () -> { App.prefs(this).edit().putInt("stats", 1).remove("stats_sent").commit(); Reports.stats(this, "TEST simulated", "TEST"); for (int i = 0; i < 40 && App.prefs(this).getLong("stats_sent", 0) == 0; i++) SystemClock.sleep(500); if (App.prefs(this).getLong("stats_sent", 0) == 0) throw new Exception("no"); return "yes"; });
             App.log("OLD report done");
         }).start();
+        if (what.equals("stop")) new Thread(() -> t("net " + Net.with("http://10.0.2.2:8801"), () -> Api.call("http://10.0.2.2:8801", "", "", "PUT", "/api/v2/robot/capabilities/BasicControlCapability", "{\"action\":\"stop\"}").code)).start();
         if (what.equals("photo")) new Thread(() -> {
             java.io.File f = new java.io.File(getCacheDir(), "t.jpg");
             int[] want = {1, 6, 3, 8};
