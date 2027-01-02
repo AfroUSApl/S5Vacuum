@@ -121,6 +121,8 @@ To [Hypfer](https://github.com/Hypfer) and everyone behind [Valetudo](https://gi
 
 This is an independent project. It is not affiliated with or endorsed by Valetudo or Roborock.
 
+**Please don't ask the Valetudo developer for help with this app.** If something doesn't work, tell me in an [issue](../../issues), or send a report from **Settings → About** in the app.
+
 ## Licence
 
 [MIT](LICENSE)
